@@ -9,6 +9,9 @@ class Robots
 {
     private array $reglas = [];
 
+    /** Por qué no se pudo leer el robots.txt, por sitio. */
+    private array $fallas = [];
+
     public function permite(string $url): bool
     {
         $p = parse_url($url);
@@ -21,14 +24,40 @@ class Robots
         return self::evaluar($this->reglas[$base], ($p['path'] ?? '/').(isset($p['query']) ? '?'.$p['query'] : ''));
     }
 
+    public function motivo(string $url): string
+    {
+        $p = parse_url($url);
+        $falla = $this->fallas[$p['scheme'].'://'.$p['host']] ?? null;
+
+        return $falla ? 'No se pudo conectar: '.$falla : 'El robots.txt del sitio no permite la visita';
+    }
+
+    public static function causa(\Throwable $e): string
+    {
+        preg_match('/cURL error (\d+)/', $e->getMessage(), $m);
+
+        return match ((int) ($m[1] ?? 0)) {
+            6 => 'el nombre del sitio no existe en el DNS',
+            7 => 'el sitio rechazó la conexión',
+            28 => 'el sitio no respondió a tiempo',
+            35, 56 => 'el sitio cortó la conexión',
+            60 => 'su certificado de seguridad está incompleto o no es válido',
+            default => 'error de red'.($m ? ' '.$m[1] : ''),
+        };
+    }
+
     private function leer(string $base): array|false
     {
         try {
             $r = Http::withUserAgent(config('ahorro.robot.agente'))->timeout(config('ahorro.robot.espera'))->get($base.'/robots.txt');
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            $this->fallas[$base] = self::causa($e);
+
             return false;
         }
         if ($r->serverError()) {
+            $this->fallas[$base] = 'Respondió con el código '.$r->status();
+
             return false;
         }
 

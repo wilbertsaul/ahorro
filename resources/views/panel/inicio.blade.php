@@ -21,7 +21,7 @@
 <td>{{ $t->min() == $t->max() ? F::tasa($t->max()) : number_format($t->min(), 2).' a '.F::tasa($t->max()) }}</td>
 <td>{{ $o->apertura_desde?->format('d/m/Y') ?? 'Sin inicio' }}<br>{{ $o->apertura_hasta?->format('d/m/Y') ?? 'Sin fin' }}</td>
 <td><span class="sit {{ $o->sit[0] }}">{{ $o->sit[1] }}</span></td>
-<td>{{ $o->verificada_en?->format('d/m H:i') ?? 'Nunca' }}<br><a href="{{ $o->fuente_url }}" target="_blank" rel="noopener noreferrer">Fuente</a></td>
+<td>{{ $o->verificada_en?->format('d/m H:i') ?? 'Nunca' }}@if ($o->verificacion_vence)<br>Vale hasta {{ $o->verificacion_vence->format('d/m H:i') }}@endif<br><a href="{{ $o->fuente_url }}" target="_blank" rel="noopener noreferrer">Fuente</a></td>
 <td class="acciones">
 @if ($o->estado === 'aprobada' && $o->sit[0] !== 'vencida')
 <form method="post" action="/panel/oferta/{{ $o->id }}/verificar">@csrf<button>Sigue vigente</button></form>

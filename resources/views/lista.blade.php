@@ -55,7 +55,7 @@ $tiempo = $libre ? $meses.' meses' : $dias.' días';
 </ol>
 <div class="notas">
 <p>La ganancia supone que depositas {{ F::soles($monto) }} hoy y no retiras. No incluye el ITF.@if ($libre) Si la entidad no informa qué tasa paga al terminar la promoción, contamos cero desde ese día.@endif</p>
-<p>Mostramos una oferta por entidad, solo si hoy se puede abrir y la verificamos en las últimas {{ config('ahorro.horas_verificacion') }} horas. Última verificación: {{ F::fecha(\Illuminate\Support\Carbon::parse($verificado)) }}.</p>
+<p>Mostramos una oferta por entidad, solo si hoy se puede abrir y la verificamos hace poco. En "Cómo abrirla" está la fecha de cada una. Última verificación: {{ F::fecha(\Illuminate\Support\Carbon::parse($verificado)) }}.</p>
 @if (now()->toDateString() <= config('ahorro.fsd.hasta'))
 <p>Todas están cubiertas por el Fondo de Seguro de Depósitos, hasta {{ F::soles(config('ahorro.fsd.monto')) }} por persona en cada entidad.</p>
 @endif

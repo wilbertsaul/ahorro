@@ -16,6 +16,11 @@ class Retasas
         $this->galletas = new CookieJar;
         $d = config('ahorro.sbs.departamento');
         $inicio = $this->pedir();
+        if (! $this->opciones($inicio, 'ddlDepartamento')) {
+            throw new Bloqueo(stripos($inicio, 'incapsula') !== false
+                ? 'La SBS bloquea las consultas automáticas (Incapsula).'
+                : 'La página de la SBS no mostró su formulario.');
+        }
         $ubicado = $this->pedir($inicio, 'ddlDepartamento', ['ddlDepartamento' => $d['codigo']]);
         $fecha = null;
         $filas = $errores = [];

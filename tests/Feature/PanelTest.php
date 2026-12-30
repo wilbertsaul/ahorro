@@ -92,7 +92,7 @@ class PanelTest extends TestCase
         $this->assertSame('programada', $o->situacion()[0]);
         $this->get("/panel/oferta/{$o->id}")->assertOk()->assertSee('500; ; 5.5; 360');
         // La revisión diaria la mantiene verificada hasta que empieza.
-        $o->update(['verificada_en' => '2026-12-31 05:00:00']);
+        $o->update(['verificacion_vence' => '2027-01-02 05:00:00']);
         $this->get('/plazo-fijo?monto=500')->assertDontSee('5.50');
         Carbon::setTestNow(Carbon::parse('2027-01-01 00:00', 'America/Lima'));
         $this->get('/plazo-fijo')->assertSee('Alfin Banco');

@@ -110,7 +110,7 @@ class PanelController
         $oferta->fill($d);
         if ($request->input('accion') === 'aprobar') {
             $this->comprobar($oferta);
-            $oferta->fill(['estado' => 'aprobada', 'verificada_en' => now(), 'enlace_ok' => true]);
+            $oferta->fill(['estado' => 'aprobada', 'enlace_ok' => true])->verificar(persona: true);
         } else {
             $oferta->estado = 'pendiente';
         }
@@ -121,9 +121,9 @@ class PanelController
 
     public function verificar(Oferta $oferta)
     {
-        $oferta->update(['verificada_en' => now()]);
+        $oferta->verificar(persona: true)->save();
 
-        return redirect('/panel')->with('aviso', 'Oferta verificada hoy.');
+        return redirect('/panel')->with('aviso', 'Oferta confirmada hasta el '.$oferta->verificacion_vence->format('d/m/Y').'.');
     }
 
     public function estado(Request $request, Oferta $oferta)
@@ -131,7 +131,7 @@ class PanelController
         $estado = $request->validate(['estado' => 'required|in:aprobada,pendiente,descartada'])['estado'];
         if ($estado === 'aprobada') {
             $this->comprobar($oferta);
-            $oferta->verificada_en = now();
+            $oferta->verificar(persona: true);
         }
         $oferta->estado = $estado;
         $oferta->save();

@@ -62,7 +62,7 @@ class RevisarFuentes extends Tarea
                 $falta = Evidencia::faltantes($o, $r['texto']);
                 $pdfCambiado = $r['pdf'] && in_array($o->fuente_url, $cambiados, true);
                 if (! $falta && ! $pdfCambiado) {
-                    $o->update(['verificada_en' => now()]);
+                    $o->verificar()->save();
                     $cuenta['confirmadas']++;
                     $this->line("  confirmada     {$e->nombre}, {$o->nombre}");
 

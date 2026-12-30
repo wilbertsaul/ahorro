@@ -24,7 +24,7 @@ class Descargador
         }
         $url = strtok($url, '#');
         if (! $this->robots->permite($url)) {
-            return ['motivo' => 'El robots.txt del sitio no permite la visita, o no respondió'] + $r;
+            return ['motivo' => $this->robots->motivo($url)] + $r;
         }
         $fuera = false;
         try {
@@ -41,7 +41,7 @@ class Descargador
                 ]])
                 ->get($url);
         } catch (\Throwable $e) {
-            return ['motivo' => $fuera ? $e->getMessage() : 'No respondió', 'fuera' => $fuera] + $r;
+            return ['motivo' => $fuera ? $e->getMessage() : 'No se pudo conectar: '.Robots::causa($e), 'fuera' => $fuera] + $r;
         } finally {
             usleep(config('ahorro.robot.pausa_ms') * 1000);
         }

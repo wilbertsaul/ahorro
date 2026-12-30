@@ -22,20 +22,15 @@ Genera las contraseñas, pide la clave del panel, enciende el portal y hace la p
 
 ## 4. Certificado y Nginx
 
-Es el único paso que toca algo compartido con tus otros sitios.
+    bash docker/publicar.sh
 
-1. Emite el certificado de `ahorro.jemigra.com` con el mismo método que usaste para `combustible.jemigra.com`.
-2. Copia `docker/nginx-ahorro.conf` junto a la configuración de combustible. Corrige las rutas del certificado si las tuyas son distintas.
-3. Valida. Recarga **solo si dice `test is successful`**:
+Emite el certificado y agrega el dominio a `/var/www/combustible/nginx/combustible.conf`, que Nginx ya tiene montado. Así no hay que recrear `jemigra_web` ni cortar los otros sitios. Antes guarda una copia y, si algo falla, restaura la configuración anterior.
 
-       docker exec jemigra_web nginx -t
-       docker exec jemigra_web nginx -s reload
-
-Para revertir, quita ese archivo, valida y recarga.
+Si reemplazas ese archivo al actualizar el portal de combustible, vuelve a ejecutar el script.
 
 ## 5. Confirmar las ofertas
 
-Entra a https://ahorro.jemigra.com/panel. Las que el sistema no pudo leer solo se publican cuando las confirmas con "Sigue vigente".
+Entra a https://ahorro.jemigra.com/panel. Las que el sistema no pudo leer solo se publican cuando las confirmas con "Sigue vigente". Esa confirmación vale 7 días; la del robot, 48 horas.
 
 ## 6. Correo de alertas
 

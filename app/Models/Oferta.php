@@ -15,7 +15,7 @@ class Oferta extends Model
 
     protected $casts = [
         'tramos' => 'array', 'condiciones' => 'array', 'pasos' => 'array', 'evidencias' => 'array',
-        'apertura_desde' => 'date', 'apertura_hasta' => 'date', 'duracion_hasta' => 'date', 'verificada_en' => 'datetime',
+        'apertura_desde' => 'date', 'apertura_hasta' => 'date', 'duracion_hasta' => 'date', 'verificada_en' => 'datetime', 'verificacion_vence' => 'datetime',
         'tope_saldo' => 'float', 'monto_minimo' => 'float', 'mantenimiento' => 'float',
         'mantenimiento_gratis_desde' => 'float', 'tasa_posterior' => 'float', 'enlace_ok' => 'boolean',
     ];
@@ -33,7 +33,7 @@ class Oferta extends Model
             ->whereDate('apertura_desde', '<=', $hoy)
             ->where(fn ($w) => $w->whereNull('apertura_hasta')->orWhereDate('apertura_hasta', '>=', $hoy))
             ->where(fn ($w) => $w->whereNull('duracion_hasta')->orWhereDate('duracion_hasta', '>', $hoy))
-            ->where('verificada_en', '>=', now()->subHours(config('ahorro.horas_verificacion')))
+            ->where('verificacion_vence', '>', now())
             ->whereHas('entidad', fn ($e) => $e->whereNotNull('autorizacion_verificada_en'));
     }
 
@@ -50,9 +50,20 @@ class Oferta extends Model
             ! $this->apertura_desde => ['sin-confirmar', 'Falta la fecha de inicio'],
             $this->apertura_desde->gt($hoy) => ['programada', 'Empieza el '.$this->apertura_desde->format('d/m/Y')],
             ! $this->entidad->autorizacion_verificada_en => ['sin-confirmar', 'Falta verificar la autorización de la SBS'],
-            ! $this->verificada_en || $this->verificada_en->lt(now()->subHours(config('ahorro.horas_verificacion'))) => ['sin-confirmar', 'Más de '.config('ahorro.horas_verificacion').' horas sin verificar'],
+            ! $this->verificacion_vence || $this->verificacion_vence->lte(now()) => ['sin-confirmar', 'Falta confirmar que siga vigente'],
             default => ['vigente', $this->porVencer() ? 'Publicada, por vencer' : 'Publicada'],
         };
+    }
+
+    /** El robot confirma por 48 horas y una persona por 7 días. Una verificación nunca acorta la anterior. */
+    public function verificar(bool $persona = false): static
+    {
+        $vence = $persona ? now()->addDays(config('ahorro.dias_verificacion_persona')) : now()->addHours(config('ahorro.horas_verificacion'));
+
+        return $this->fill([
+            'verificada_en' => now(),
+            'verificacion_vence' => $this->verificacion_vence?->gt($vence) ? $this->verificacion_vence : $vence,
+        ]);
     }
 
     public function porVencer(): bool

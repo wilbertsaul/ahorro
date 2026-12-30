@@ -5,8 +5,9 @@ return [
     'responsable' => env('SITIO_RESPONSABLE'),
     'correo' => env('SITIO_CORREO'),
 
-    // Una oferta deja de mostrarse si nadie, ni el sistema ni una persona, la verificó en este plazo.
+    // Cuánto vale una verificación. Al vencer, la oferta se oculta hasta que se confirme otra vez.
     'horas_verificacion' => 48,
+    'dias_verificacion_persona' => 7,
     'dias_por_vencer' => 7,
 
     // Cobertura del Fondo de Seguro de Depósitos. Cambia cada trimestre.

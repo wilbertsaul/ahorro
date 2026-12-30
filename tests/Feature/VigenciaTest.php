@@ -73,7 +73,7 @@ class VigenciaTest extends TestCase
 
     public function test_desaparecen_a_medianoche_de_lima(): void
     {
-        Oferta::query()->update(['verificada_en' => '2026-12-31 20:00:00']);
+        Oferta::query()->update(['verificacion_vence' => '2027-01-20']);
         Carbon::setTestNow(Carbon::parse('2026-12-31 23:59:59', 'America/Lima'));
         $this->assertSame(14, Oferta::publicables()->count());
         Carbon::setTestNow(Carbon::parse('2027-01-01 00:00:00', 'America/Lima'));
@@ -90,7 +90,7 @@ class VigenciaTest extends TestCase
         $visible = fn () => Oferta::publicables()->where('id', $o->id)->exists();
         $this->assertTrue($visible());
         foreach ([
-            ['verificada_en' => now()->subHours(49)], ['apertura_desde' => null], ['apertura_desde' => '2026-12-29'],
+            ['verificacion_vence' => now()], ['apertura_desde' => null], ['apertura_desde' => '2026-12-29'],
             ['estado' => 'pendiente'], ['duracion_hasta' => '2026-12-28'],
         ] as $cambio) {
             $original = $o->fresh()->getRawOriginal();
@@ -108,7 +108,7 @@ class VigenciaTest extends TestCase
     {
         foreach (['2026-12-28 15:00', '2026-12-31 23:59', '2027-01-01 00:00', '2027-03-01 00:00'] as $t) {
             Carbon::setTestNow(Carbon::parse($t, 'America/Lima'));
-            Oferta::query()->update(['verificada_en' => now()]);
+            Oferta::query()->update(['verificacion_vence' => now()->addDay()]);
             $panel = Oferta::with('entidad')->get()->filter(fn ($o) => $o->situacion()[0] === 'vigente')->pluck('id')->sort()->values()->all();
             $this->assertSame(Oferta::publicables()->orderBy('id')->pluck('id')->all(), $panel);
         }
@@ -139,6 +139,20 @@ class VigenciaTest extends TestCase
         }
         $this->de('bancom-preferencial')->update(['enlace_ok' => false]);
         $this->get('/')->assertDontSee('href="https://cuentadigital.bancom.pe', false);
+    }
+
+    public function test_la_persona_confirma_por_mas_tiempo_que_el_robot(): void
+    {
+        $o = $this->de('bancom-preferencial');
+        $o->verificar()->save();
+        $this->assertSame('2026-12-30 15:00', $o->fresh()->verificacion_vence->format('Y-m-d H:i'));
+        $o->verificar(persona: true)->save();
+        $this->assertSame('2027-01-04 15:00', $o->fresh()->verificacion_vence->format('Y-m-d H:i'));
+        $o->verificar()->save();
+        $this->assertSame('2027-01-04 15:00', $o->fresh()->verificacion_vence->format('Y-m-d H:i'));
+        // Aunque la confirmación siga valiendo, la campaña cerrada no se muestra.
+        Carbon::setTestNow(Carbon::parse('2027-01-01 00:00', 'America/Lima'));
+        $this->assertFalse(Oferta::publicables()->where('id', $o->id)->exists());
     }
 
     public function test_cargar_no_pisa_lo_editado(): void

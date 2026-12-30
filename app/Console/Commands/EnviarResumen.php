@@ -26,8 +26,7 @@ class EnviarResumen extends Tarea
         if ($publicadas->isEmpty()) {
             $bloques['El sitio no muestra ninguna oferta'] = ['Verifica o registra ofertas en el panel.'];
         }
-        $limite = now()->subHours(config('ahorro.horas_verificacion') - 24);
-        if (($p = $publicadas->filter(fn ($o) => $o->verificada_en->lt($limite)))->count()) {
+        if (($p = $publicadas->filter(fn ($o) => $o->verificacion_vence->lt(now()->addDay())))->count()) {
             $bloques['Se ocultarán en menos de 24 horas si no las verificas'] = $p->map(fn ($o) => $o->entidad->nombre.', '.$o->nombre)->values()->all();
         }
         $manana = now()->addDay()->toDateString();

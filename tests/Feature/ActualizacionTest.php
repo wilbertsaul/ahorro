@@ -89,6 +89,22 @@ class ActualizacionTest extends TestCase
         $this->assertSame('aprobada', $alfin->fresh()->estado);
     }
 
+    public function test_un_bloqueo_de_la_sbs_no_es_una_falla(): void
+    {
+        Http::fake(['*' => Http::response('<html><iframe src="/_Incapsula_Resource?x"></iframe></html>')]);
+        $this->artisan('ahorro:sbs')->assertSuccessful();
+        $this->artisan('ahorro:sbs')->assertSuccessful();
+        $this->assertSame(1, Revision::where('tipo', 'sbs_bloqueo')->count());
+        $this->assertSame(0, DB::table('tasas_sbs')->count());
+        $this->assertSame(0, DB::table('ejecuciones')->where('correcta', false)->count());
+    }
+
+    public function test_explica_por_que_no_pudo_conectar(): void
+    {
+        $this->assertStringContainsString('certificado', Robots::causa(new \Exception('cURL error 60: SSL')));
+        $this->assertStringContainsString('a tiempo', Robots::causa(new \Exception('cURL error 28: Operation')));
+    }
+
     public function test_evidencia_reconoce_tasas_y_fechas(): void
     {
         $o = Oferta::where('clave', 'mibanco-full-ahorro')->first();
@@ -201,10 +217,10 @@ class ActualizacionTest extends TestCase
     {
         $correos = fn () => count(app('mailer')->getSymfonyTransport()->messages());
         config(['ahorro.alerta' => 'aviso@ejemplo.test', 'mail.from.address' => 'sitio@ejemplo.test']);
-        Oferta::query()->update(['verificada_en' => now()]);
+        Oferta::query()->update(['verificacion_vence' => now()->addDays(3)]);
         $this->artisan('ahorro:resumen');
         $this->assertSame(0, $correos());
-        Oferta::query()->update(['verificada_en' => now()->subHours(30)]);
+        Oferta::query()->update(['verificacion_vence' => now()->addHours(18)]);
         $this->artisan('ahorro:resumen');
         $this->assertSame(1, $correos());
     }

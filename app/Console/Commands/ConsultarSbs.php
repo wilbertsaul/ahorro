@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Ahorro\Bloqueo;
 use App\Ahorro\Retasas;
 use App\Models\Oferta;
 use App\Models\Revision;
@@ -17,7 +18,14 @@ class ConsultarSbs extends Tarea
 
     protected function ejecutar(): array
     {
-        ['fecha' => $fecha, 'filas' => $filas, 'errores' => $errores] = app(Retasas::class)->capturar();
+        try {
+            ['fecha' => $fecha, 'filas' => $filas, 'errores' => $errores] = app(Retasas::class)->capturar();
+        } catch (Bloqueo $e) {
+            $this->warn($e->getMessage());
+            Revision::anotar('sbs_bloqueo', $e->getMessage().now()->format('Y-m'), $e->getMessage().' Contrasta las tasas a mano.', ['url' => config('ahorro.sbs.inicio')]);
+
+            return ['bloqueada' => true, 'motivo' => $e->getMessage()];
+        }
         $anteriorFecha = DB::table('tasas_sbs')->where('fecha', '<', $fecha)->max('fecha');
         $anterior = $anteriorFecha ? DB::table('tasas_sbs')->where('fecha', $anteriorFecha)->get() : collect();
         $hoyEntidades = count(array_unique(array_column($filas, 'entidad')));

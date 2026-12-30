@@ -4,7 +4,7 @@
 @section('cuerpo')
 <div class="texto">
 <h2>Qué ofertas aparecen</h2>
-<p>Solo las que hoy se pueden abrir. Cada una debe tener una fuente oficial de la entidad, fecha de inicio, monto y tasa concretos, y una verificación en las últimas {{ config('ahorro.horas_verificacion') }} horas. Si falta algo, no aparece. Al terminar su fecha de apertura, la oferta se retira sola.</p>
+<p>Solo las que hoy se pueden abrir. Cada una debe tener una fuente oficial de la entidad, fecha de inicio, monto y tasa concretos, y una verificación reciente: de las últimas {{ config('ahorro.horas_verificacion') }} horas si la hizo nuestro robot, o de los últimos {{ config('ahorro.dias_verificacion_persona') }} días si la hizo una persona. Si falta algo, no aparece. Al terminar su fecha de apertura, la oferta se retira sola.</p>
 <h2>Las dos fechas de cada cuenta</h2>
 <p><b>Hasta cuándo puedes abrirla</b> es el último día de la campaña. <b>Hasta cuándo dura la tasa</b> es el tiempo que te la pagan después de abrir. En un plazo fijo, la tasa se mantiene durante todo el plazo contratado, aunque la campaña termine antes.</p>
 <h2>Cómo calculamos lo que ganas</h2>
@@ -19,7 +19,7 @@
 <h2>Cómo ordenamos</h2>
 <p>Por los soles que ganarías con tu monto y tu tiempo, de mayor a menor. Ninguna entidad paga por aparecer ni por su posición.</p>
 <h2>De dónde salen los datos</h2>
-<p>De las páginas y tarifarios de cada entidad, que nuestro robot AhorroPeruBot visita a diario. Una persona aprueba cada oferta nueva. Contrastamos las tasas con las que las entidades declaran a la <a href="{{ config('ahorro.sbs.inicio') }}" rel="noopener">SBS</a>; si la SBS registra una mayor, retiramos la oferta hasta aclararlo.</p>
+<p>De las páginas y tarifarios de cada entidad, que nuestro robot AhorroPeruBot visita a diario cuando el sitio lo permite. Las demás las revisa una persona, que también aprueba cada oferta nueva. Cuando es posible, contrastamos las tasas con las que las entidades declaran a la <a href="{{ config('ahorro.sbs.inicio') }}" rel="noopener">SBS</a>; si la SBS registra una mayor, retiramos la oferta hasta aclararlo.</p>
 <h2>Seguro de depósitos</h2>
 <p>El Fondo de Seguro de Depósitos cubre hasta {{ App\Ahorro\Formato::soles(config('ahorro.fsd.monto')) }} por persona en cada entidad, del 1 de diciembre de 2026 al 28 de febrero de 2027. El monto cambia cada trimestre. <a href="{{ config('ahorro.fsd.fuente') }}" rel="noopener">Ver la norma</a>.</p>
 </div>

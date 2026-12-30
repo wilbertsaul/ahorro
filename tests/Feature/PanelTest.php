@@ -67,16 +67,44 @@ class PanelTest extends TestCase
         $this->assertSame('pendiente', $o->fresh()->estado);
 
         $datos = [
-            'entidad_id' => $o->entidad_id, 'nombre' => 'Pibank', 'producto' => 'libre', 'tramos' => '0; ; 5.00', 'apertura_desde' => '2026-12-01',
+            'entidad_id' => $o->entidad_id, 'nombre' => 'Pibank', 'producto' => 'libre', 'tramos' => [['desde' => '0', 'hasta' => '', 'tasa' => '5.00', 'plazo' => ''], ['desde' => null]], 'apertura_desde' => '2026-12-01',
             'duracion_tipo' => 'dias', 'duracion_dias' => 90, 'pasos' => "Uno\nDos", 'enlace_apertura' => 'https://pibank.pe/', 'fuente_url' => 'https://pibank.pe/', 'accion' => 'aprobar',
         ];
         $this->post("/panel/oferta/{$o->id}", ['enlace_apertura' => 'https://malo.com'] + $datos)->assertSessionHasErrors('enlace_apertura');
-        $this->post("/panel/oferta/{$o->id}", ['tramos' => '0; ; 45.2'] + $datos)->assertSessionHasErrors('tramos');
-        $this->post("/panel/oferta/{$o->id}", ['tramos' => 'hola'] + $datos)->assertSessionHasErrors('tramos');
+        $this->post("/panel/oferta/{$o->id}", ['tramos' => [['desde' => '0', 'tasa' => '45.2']]] + $datos)->assertSessionHasErrors('tramos');
+        $this->post("/panel/oferta/{$o->id}", ['tramos' => [['desde' => 'hola', 'tasa' => '5']]] + $datos)->assertSessionHasErrors('tramos');
         $this->post("/panel/oferta/{$o->id}", $datos)->assertSessionHasNoErrors();
         $this->get('/')->assertSee('Pibank')->assertSee('sin fecha de fin publicada');
         $this->post("/panel/oferta/{$o->id}/estado", ['estado' => 'pendiente']);
         $this->get('/')->assertDontSee('Pibank');
+    }
+
+    public function test_solo_ofrece_aprobar_las_completas(): void
+    {
+        $r = $this->withSession(['panel' => SoloPanel::marca()])->get('/panel')->assertOk()->assertSee('Lista para aprobar')->assertSee('Revisar');
+        $listas = Oferta::with('entidad')->get()->filter(fn ($o) => $o->situacion()[0] === 'lista');
+        $this->assertGreaterThanOrEqual(5, $listas->count());
+        $this->assertSame($listas->count(), substr_count($r->getContent(), 'value="aprobada"'));
+        foreach ($listas as $o) {
+            $this->post("/panel/oferta/{$o->id}/estado", ['estado' => 'aprobada'])->assertSessionHasNoErrors();
+        }
+    }
+
+    public function test_revisar_una_publicada(): void
+    {
+        $this->withSession(['panel' => SoloPanel::marca()]);
+        $o = Oferta::where('clave', 'bbva-plazo-internet')->first();
+        $datos = [
+            'entidad_id' => $o->entidad_id, 'nombre' => $o->nombre, 'producto' => 'plazo', 'duracion_tipo' => 'plazo', 'fuente_url' => $o->fuente_url, 'enlace_apertura' => $o->enlace_apertura,
+            'apertura_desde' => '2026-12-01', 'apertura_hasta' => '2026-12-31', 'pasos' => 'Uno', 'nota' => 'Confirmado por teléfono',
+            'tramos' => [['desde' => '10000', 'hasta' => '', 'tasa' => '3.95', 'plazo' => '360']],
+        ];
+        $this->post("/panel/oferta/{$o->id}", $datos + ['accion' => 'aprobar'])->assertSessionHasNoErrors();
+        $this->get('/plazo-fijo')->assertSee('395.00')->assertDontSee('Confirmado por teléfono');
+        $this->get('/panel')->assertSee('Confirmado por teléfono');
+        $this->post("/panel/oferta/{$o->id}", $datos + ['accion' => 'guardar']);
+        $this->get('/plazo-fijo')->assertDontSee('395.00');
+        $this->from("/panel/oferta/{$o->id}")->followingRedirects()->post("/panel/oferta/{$o->id}", ['tramos' => [['desde' => '1', 'tasa' => '99', 'plazo' => '360']]] + $datos)->assertOk()->assertSee('fila 1')->assertSee('value="99"', false);
     }
 
     public function test_registrar_una_campana_futura(): void
@@ -84,13 +112,13 @@ class PanelTest extends TestCase
         $this->withSession(['panel' => SoloPanel::marca()]);
         $this->get('/panel/oferta')->assertOk();
         $this->post('/panel/oferta', [
-            'entidad_id' => Entidad::where('slug', 'alfin')->value('id'), 'nombre' => 'Enero', 'producto' => 'plazo', 'tramos' => "500; ; 5.50; 360\n500; 1000; 4; 180",
+            'entidad_id' => Entidad::where('slug', 'alfin')->value('id'), 'nombre' => 'Enero', 'producto' => 'plazo', 'tramos' => [['desde' => '500', 'hasta' => '', 'tasa' => '5.50', 'plazo' => '360'], ['desde' => '500', 'hasta' => '1,000', 'tasa' => '4', 'plazo' => '180']],
             'apertura_desde' => '2027-01-01', 'apertura_hasta' => '2027-01-31', 'duracion_tipo' => 'plazo', 'pasos' => 'Uno',
             'enlace_apertura' => 'https://alfinbanco.pe/x', 'fuente_url' => 'https://alfinbanco.pe/x', 'accion' => 'aprobar',
         ])->assertSessionHasNoErrors();
         $o = Oferta::where('nombre', 'Enero')->first();
         $this->assertSame('programada', $o->situacion()[0]);
-        $this->get("/panel/oferta/{$o->id}")->assertOk()->assertSee('500; ; 5.5; 360');
+        $this->get("/panel/oferta/{$o->id}")->assertOk()->assertSee('name="tramos[1][hasta]" value="1000"', false);
         // La revisión diaria la mantiene verificada hasta que empieza.
         $o->update(['verificacion_vence' => '2027-01-02 05:00:00']);
         $this->get('/plazo-fijo?monto=500')->assertDontSee('5.50');

@@ -37,6 +37,18 @@ class Oferta extends Model
             ->whereHas('entidad', fn ($e) => $e->whereNotNull('autorizacion_verificada_en'));
     }
 
+    /** @return string[] Lo que falta para poder publicarla. */
+    public function falta(): array
+    {
+        return array_values(array_filter([
+            ! $this->apertura_desde ? 'la fecha desde la que se puede abrir' : null,
+            $this->duracion_tipo === 'no_informada' ? 'cuánto dura la tasa' : null,
+            ! $this->tramos ? 'la tasa' : null,
+            ! $this->pasos ? 'los pasos para abrirla' : null,
+            ! $this->enlace_apertura ? 'el enlace de apertura' : null,
+        ]));
+    }
+
     /** Situación para el panel. Repite las reglas de publicables() y explica cuál no se cumple. */
     public function situacion(): array
     {
@@ -46,7 +58,7 @@ class Oferta extends Model
             $this->estado === 'descartada' => ['descartada', 'Descartada'],
             $this->apertura_hasta && $this->apertura_hasta->lt($hoy) => ['vencida', 'La apertura terminó el '.$this->apertura_hasta->format('d/m/Y')],
             $this->duracion_hasta && $this->duracion_hasta->lte($hoy) => ['vencida', 'La tasa terminó el '.$this->duracion_hasta->format('d/m/Y')],
-            $this->estado !== 'aprobada' => ['revision', 'Falta aprobarla'],
+            $this->estado !== 'aprobada' => $this->falta() ? ['revision', 'Incompleta. Falta: '.implode(', ', $this->falta())] : ['lista', 'Lista para aprobar'],
             ! $this->apertura_desde => ['sin-confirmar', 'Falta la fecha de inicio'],
             $this->apertura_desde->gt($hoy) => ['programada', 'Empieza el '.$this->apertura_desde->format('d/m/Y')],
             ! $this->entidad->autorizacion_verificada_en => ['sin-confirmar', 'Falta verificar la autorización de la SBS'],

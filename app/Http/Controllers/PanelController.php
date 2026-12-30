@@ -41,7 +41,7 @@ class PanelController
 
     public function inicio()
     {
-        $orden = ['revision' => 0, 'sin-confirmar' => 1, 'vigente' => 2, 'programada' => 3, 'vencida' => 4, 'descartada' => 5];
+        $orden = ['lista' => 0, 'sin-confirmar' => 1, 'vigente' => 2, 'programada' => 3, 'revision' => 4, 'vencida' => 5, 'descartada' => 6];
         $ofertas = Oferta::with('entidad')->get()
             ->each(fn ($o) => $o->sit = $o->situacion())
             ->sortBy(fn ($o) => [$orden[$o->sit[0]], $o->producto, $o->entidad->nombre]);
@@ -65,7 +65,9 @@ class PanelController
             'nombre' => 'required|string|max:120',
             'producto' => 'required|in:libre,plazo',
             'canal' => 'nullable|string|max:120',
-            'tramos' => 'required|string|max:5000',
+            'tramos' => 'required|array|max:80',
+            'tramos.*' => 'array:desde,hasta,tasa,plazo',
+            'tramos.*.*' => 'nullable|string|max:20',
             'tope_saldo' => 'nullable|numeric|min:1',
             'monto_minimo' => 'nullable|numeric|min:0',
             'mantenimiento' => 'nullable|numeric|min:0',
@@ -116,7 +118,7 @@ class PanelController
         }
         $oferta->save();
 
-        return redirect('/panel')->with('aviso', $oferta->estado === 'aprobada' ? 'Oferta aprobada.' : 'Oferta guardada. Falta aprobarla.');
+        return redirect('/panel')->with('aviso', $oferta->estado === 'aprobada' ? 'Cambios guardados y publicados.' : 'Cambios guardados. La oferta no se ve en el sitio.');
     }
 
     public function verificar(Oferta $oferta)
@@ -166,31 +168,36 @@ class PanelController
     /** Lo mínimo para publicar: fecha de inicio y duración de la tasa conocidas. */
     private function comprobar(Oferta $o): void
     {
-        $falta = array_filter([
-            ! $o->apertura_desde ? 'la fecha desde la que se puede abrir' : null,
-            $o->duracion_tipo === 'no_informada' ? 'cuánto dura la tasa' : null,
-            ! $o->tramos ? 'la tasa' : null,
-            ! $o->pasos ? 'los pasos para abrirla' : null,
-            ! $o->enlace_apertura ? 'el enlace de apertura' : null,
-        ]);
+        $falta = $o->falta();
         if ($falta) {
             throw ValidationException::withMessages(['accion' => 'No se puede aprobar. Falta: '.implode(', ', $falta).'.']);
         }
     }
 
-    /** Una línea por tramo: desde; hasta; tasa; plazo. "Hasta" vacío significa sin límite. */
-    private function tramos(string $texto, string $producto): array
+    /** Una fila por tramo. "Hasta" vacío significa sin límite. Las filas vacías se ignoran. */
+    private function tramos(array $filas, string $producto): array
     {
         $r = [];
-        foreach (array_filter(array_map('trim', preg_split('/\R/', $texto))) as $n => $linea) {
-            $p = array_map(fn ($v) => str_replace([',', '%', ' '], '', $v), explode(';', $linea));
-            $plazo = $p[3] ?? '';
-            $bien = is_numeric($p[0]) && (($p[1] ?? '') === '' || (is_numeric($p[1]) && $p[1] >= $p[0])) && is_numeric($p[2] ?? '') && $p[2] >= 0 && $p[2] <= 15
-                && ($producto === 'plazo' ? ctype_digit($plazo) && $plazo > 0 : $plazo === '');
-            if (! $bien) {
-                throw ValidationException::withMessages(['tramos' => 'Revisa la línea '.($n + 1).' de las tasas. Formato: desde; hasta; tasa'.($producto === 'plazo' ? '; días' : '').'. La tasa va de 0 a 15.']);
+        foreach (array_values($filas) as $n => $fila) {
+            $f = array_map(fn ($v) => str_replace([',', '%', ' ', 'S/'], '', (string) $v), $fila + ['desde' => '', 'hasta' => '', 'tasa' => '', 'plazo' => '']);
+            if (implode('', $f) === '') {
+                continue;
             }
-            $r[] = ['desde' => (float) $p[0], 'hasta' => $p[1] === '' ? null : (float) $p[1], 'tasa' => (float) $p[2]] + ($producto === 'plazo' ? ['plazo' => (int) $plazo] : []);
+            $error = match (true) {
+                ! is_numeric($f['desde']) || $f['desde'] < 0 => 'falta el monto desde el que aplica',
+                $f['hasta'] !== '' && (! is_numeric($f['hasta']) || $f['hasta'] < $f['desde']) => '"Hasta" debe ser mayor que "Desde"',
+                ! is_numeric($f['tasa']) || $f['tasa'] < 0 || $f['tasa'] > 15 => 'la tasa debe ir de 0 a 15',
+                $producto === 'plazo' && (! ctype_digit($f['plazo']) || $f['plazo'] < 1) => 'faltan los días del plazo fijo',
+                $producto === 'libre' && $f['plazo'] !== '' => 'los días solo se usan en plazo fijo',
+                default => null,
+            };
+            if ($error) {
+                throw ValidationException::withMessages(['tramos' => 'Tasas, fila '.($n + 1).': '.$error.'.']);
+            }
+            $r[] = ['desde' => (float) $f['desde'], 'hasta' => $f['hasta'] === '' ? null : (float) $f['hasta'], 'tasa' => (float) $f['tasa']] + ($producto === 'plazo' ? ['plazo' => (int) $f['plazo']] : []);
+        }
+        if (! $r) {
+            throw ValidationException::withMessages(['tramos' => 'Escribe al menos una tasa.']);
         }
 
         return $r;

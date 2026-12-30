@@ -1,7 +1,7 @@
 @php use App\Ahorro\Formato as F; $titulo = 'Ofertas'; $n = $ofertas->filter(fn ($o) => $o->sit[0] === 'vigente')->count(); @endphp
 @extends('panel.base')
 @section('cuerpo')
-<p>{{ $n }} publicadas de {{ $ofertas->count() }}.
+<p>{{ $n }} publicadas, {{ $ofertas->filter(fn ($o) => $o->sit[0] === 'lista')->count() }} listas para aprobar y {{ $ofertas->filter(fn ($o) => $o->sit[0] === 'revision')->count() }} incompletas, que no puedes publicar todavía.
 @foreach ($ejecuciones as $x) {{ ['revisar' => 'Revisión de páginas', 'sbs' => 'Consulta a la SBS', 'resumen' => 'Resumen'][$x->tarea] ?? $x->tarea }}: {{ $x->correcta === null ? 'en curso' : ($x->correcta ? 'correcta' : 'falló') }}, {{ \Illuminate\Support\Carbon::parse($x->iniciada_en)->format('d/m H:i') }}.@endforeach</p>
 @if ($revisiones->isNotEmpty())
 <h2>Avisos por atender</h2>
@@ -17,17 +17,18 @@
 <div class="desliza"><table class="ofertas"><thead><tr><th>Oferta</th><th>Tasa</th><th>Se abre</th><th>Situación</th><th>Verificada</th><th>Acciones</th></tr></thead><tbody>
 @foreach ($ofertas->where('producto', $prod) as $o)
 @php $t = collect($o->tramos)->pluck('tasa'); @endphp
-<tr><td><a href="/panel/oferta/{{ $o->id }}">{{ $o->entidad->nombre }}</a><br>{{ $o->nombre }}@if ($o->nota)<small>{{ $o->nota }}</small>@endif</td>
+<tr><td><a href="/panel/oferta/{{ $o->id }}">{{ $o->entidad->nombre }}</a><br>{{ $o->nombre }}@if ($o->nota)<small>Comentario: {{ $o->nota }}</small>@endif</td>
 <td>{{ $t->min() == $t->max() ? F::tasa($t->max()) : number_format($t->min(), 2).' a '.F::tasa($t->max()) }}</td>
 <td>{{ $o->apertura_desde?->format('d/m/Y') ?? 'Sin inicio' }}<br>{{ $o->apertura_hasta?->format('d/m/Y') ?? 'Sin fin' }}</td>
 <td><span class="sit {{ $o->sit[0] }}">{{ $o->sit[1] }}</span></td>
 <td>{{ $o->verificada_en?->format('d/m H:i') ?? 'Nunca' }}@if ($o->verificacion_vence)<br>Vale hasta {{ $o->verificacion_vence->format('d/m H:i') }}@endif<br><a href="{{ $o->fuente_url }}" target="_blank" rel="noopener noreferrer">Fuente</a></td>
 <td class="acciones">
+<p><a class="revisar" href="/panel/oferta/{{ $o->id }}">Revisar</a></p>
 @if ($o->estado === 'aprobada' && $o->sit[0] !== 'vencida')
 <form method="post" action="/panel/oferta/{{ $o->id }}/verificar">@csrf<button>Sigue vigente</button></form>
 <form method="post" action="/panel/oferta/{{ $o->id }}/estado">@csrf<button class="llano" name="estado" value="pendiente">Retirar</button></form>
-@elseif ($o->estado !== 'aprobada')
-<form method="post" action="/panel/oferta/{{ $o->id }}/estado">@csrf<button name="estado" value="aprobada">Aprobar</button>
+@elseif ($o->estado !== 'aprobada' && $o->sit[0] !== 'vencida')
+<form method="post" action="/panel/oferta/{{ $o->id }}/estado">@csrf @if (! $o->falta())<button name="estado" value="aprobada">Aprobar</button>@endif
 @if ($o->estado === 'pendiente')<button class="llano" name="estado" value="descartada">Rechazar</button>@endif</form>
 @endif
 </td></tr>

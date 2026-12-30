@@ -14,8 +14,10 @@
 .avisos button{white-space:nowrap}
 .ofertas{width:100%}
 .ofertas td:first-child{min-width:15rem;max-width:22rem}
+.sit.lista{background:var(--fucsia);color:#fff;font-weight:700;padding:.15rem .6rem;border-radius:99px}
 .sit.vigente{color:#1f6b3a;font-weight:700}
-.sit.sin-confirmar,.sit.revision{color:var(--alerta);font-weight:700}
+.sit.sin-confirmar{color:var(--alerta);font-weight:700}
+.sit.revision{color:var(--suave)}
 .acciones form{display:flex;gap:.4rem;margin-bottom:.4rem}
 .entrar{display:flex;gap:1rem;align-items:end;flex-wrap:wrap}
 .panel input,.panel select,.panel textarea{display:block;width:100%;font:inherit;padding:.5rem .6rem;border:1px solid #a894b5;border-radius:10px;background:#fff;color:inherit;margin-top:.2rem}
@@ -25,3 +27,11 @@
 .todo{grid-column:1/-1}
 .enviar{display:flex;flex-wrap:wrap;gap:.8rem}
 @media(max-width:600px){.editar fieldset{grid-template-columns:1fr}.avisos li{flex-direction:column}}
+.revisar{display:inline-block;border:2px solid var(--fucsia);border-radius:99px;padding:.3rem .9rem;font-weight:700;text-decoration:none}
+.revisar:hover{background:var(--rosa)}
+.acciones p{margin-bottom:.4rem}
+.resumen p+p{margin-top:.7rem}
+.resumen .revisar{margin-right:.6rem;background:#fff}
+.tramos td{padding:.2rem .5rem .2rem 0;border:0}
+.tramos input{min-width:7rem;margin:0}
+.enviar{align-items:center}

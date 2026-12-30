@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+class Oferta extends Model
+{
+    protected $table = 'ofertas';
+
+    protected $guarded = ['id'];
+
+    protected $casts = [
+        'tramos' => 'array', 'condiciones' => 'array', 'pasos' => 'array', 'evidencias' => 'array',
+        'apertura_desde' => 'date', 'apertura_hasta' => 'date', 'duracion_hasta' => 'date', 'verificada_en' => 'datetime',
+        'tope_saldo' => 'float', 'monto_minimo' => 'float', 'mantenimiento' => 'float',
+        'mantenimiento_gratis_desde' => 'float', 'tasa_posterior' => 'float', 'enlace_ok' => 'boolean',
+    ];
+
+    public function entidad(): BelongsTo
+    {
+        return $this->belongsTo(Entidad::class);
+    }
+
+    /** Única puerta de salida al sitio público: aprobada, abierta hoy y verificada hace poco. */
+    public function scopePublicables(Builder $q): void
+    {
+        $hoy = now()->toDateString();
+        $q->where('estado', 'aprobada')
+            ->whereDate('apertura_desde', '<=', $hoy)
+            ->where(fn ($w) => $w->whereNull('apertura_hasta')->orWhereDate('apertura_hasta', '>=', $hoy))
+            ->where(fn ($w) => $w->whereNull('duracion_hasta')->orWhereDate('duracion_hasta', '>', $hoy))
+            ->where('verificada_en', '>=', now()->subHours(config('ahorro.horas_verificacion')))
+            ->whereHas('entidad', fn ($e) => $e->whereNotNull('autorizacion_verificada_en'));
+    }
+
+    /** Situación para el panel. Repite las reglas de publicables() y explica cuál no se cumple. */
+    public function situacion(): array
+    {
+        $hoy = now()->startOfDay();
+
+        return match (true) {
+            $this->estado === 'descartada' => ['descartada', 'Descartada'],
+            $this->apertura_hasta && $this->apertura_hasta->lt($hoy) => ['vencida', 'La apertura terminó el '.$this->apertura_hasta->format('d/m/Y')],
+            $this->duracion_hasta && $this->duracion_hasta->lte($hoy) => ['vencida', 'La tasa terminó el '.$this->duracion_hasta->format('d/m/Y')],
+            $this->estado !== 'aprobada' => ['revision', 'Falta aprobarla'],
+            ! $this->apertura_desde => ['sin-confirmar', 'Falta la fecha de inicio'],
+            $this->apertura_desde->gt($hoy) => ['programada', 'Empieza el '.$this->apertura_desde->format('d/m/Y')],
+            ! $this->entidad->autorizacion_verificada_en => ['sin-confirmar', 'Falta verificar la autorización de la SBS'],
+            ! $this->verificada_en || $this->verificada_en->lt(now()->subHours(config('ahorro.horas_verificacion'))) => ['sin-confirmar', 'Más de '.config('ahorro.horas_verificacion').' horas sin verificar'],
+            default => ['vigente', $this->porVencer() ? 'Publicada, por vencer' : 'Publicada'],
+        };
+    }
+
+    public function porVencer(): bool
+    {
+        return $this->apertura_hasta !== null && now()->startOfDay()->diffInDays($this->apertura_hasta) <= config('ahorro.dias_por_vencer');
+    }
+
+    /** Días que se paga la tasa a quien abre en la fecha dada. Null si la entidad no lo informa. */
+    public function diasDeTasa(Carbon $abre, ?int $plazo = null): ?int
+    {
+        return match ($this->duracion_tipo) {
+            'fecha' => max(0, (int) $abre->copy()->startOfDay()->diffInDays($this->duracion_hasta)),
+            'dias' => $this->duracion_dias,
+            'plazo' => $plazo,
+            default => null,
+        };
+    }
+
+    public function tasaPara(float $monto, ?int $plazo = null): ?float
+    {
+        foreach ($this->tramos as $t) {
+            if (($t['plazo'] ?? null) === $plazo && $monto >= $t['desde'] && ($t['hasta'] === null || $monto <= $t['hasta'])) {
+                return (float) $t['tasa'];
+            }
+        }
+
+        return null;
+    }
+}

@@ -1,0 +1,151 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Ahorro\Calculadora;
+use App\Http\Controllers\OfertasController;
+use App\Models\Entidad;
+use App\Models\Oferta;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Tests\TestCase;
+
+class VigenciaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Carbon::setTestNow(Carbon::parse('2026-12-28 15:00', 'America/Lima'));
+        $this->artisan('ahorro:cargar')->assertSuccessful();
+    }
+
+    private function de(string $clave): Oferta
+    {
+        return Oferta::where('clave', $clave)->firstOrFail();
+    }
+
+    private function gana(string $clave, float $monto, int $dias): ?float
+    {
+        return Calculadora::calcular($this->de($clave), $monto, $dias)['gana'] ?? null;
+    }
+
+    public function test_ganancias_verificadas(): void
+    {
+        $this->assertSame(222.52, $this->gana('confianza-app', 10000, 180));
+        $this->assertSame(210.91, $this->gana('bancom-preferencial', 10000, 180));
+        $this->assertSame(76.09, $this->gana('mibanco-full-ahorro', 10000, 180));
+        $this->assertSame(61.92, $this->gana('huancayo-escala-digital', 10000, 180));
+        $this->assertSame(72.34, $this->gana('scotiabank-cuenta-digital', 10000, 180));
+        $this->assertSame(198.04, $this->gana('caja-ica-flexitotal', 10000, 180));
+        $this->assertSame(29.78, $this->gana('caja-ica-flexitotal', 2000, 180));
+        $this->assertSame(1170.0, $this->gana('alfin-plazo', 20000, 360));
+    }
+
+    public function test_tasa_posterior_se_suma_solo_si_se_informa(): void
+    {
+        $c = Calculadora::calcular($this->de('confianza-app'), 10000, 360);
+        $this->assertSame(180, $c['dias_resto']);
+        $this->assertEqualsWithDelta(10222.52 * (1.0075 ** 0.5 - 1), $c['gana_resto'], 0.01);
+        $b = Calculadora::calcular($this->de('bancom-preferencial'), 10000, 360);
+        $this->assertSame(0.0, $b['gana_resto']);
+        $this->assertTrue($b['resto_desconocido']);
+    }
+
+    public function test_tramos_en_sus_limites_y_mantenimiento(): void
+    {
+        $o = $this->de('confianza-app');
+        $this->assertSame([0.75, 2.5, 4.5, 4.8], [$o->tasaPara(2000), $o->tasaPara(2000.01), $o->tasaPara(10000), $o->tasaPara(10000.01)]);
+        $this->assertSame(0.0, (float) Calculadora::calcular($this->de('mibanco-full-ahorro'), 1000, 90)['costo']);
+        $this->assertSame(24.0, Calculadora::calcular($this->de('mibanco-full-ahorro'), 999, 90)['costo']);
+        $this->assertNull($this->gana('alfin-plazo', 499, 360));
+        $this->assertNull($this->gana('bbva-plazo-internet', 30000, 360));
+        $this->assertNull($this->gana('alfin-plazo', 1000, 365));
+    }
+
+    public function test_una_tasa_alta_con_tope_no_sale_primera(): void
+    {
+        $filas = OfertasController::ordenar(Oferta::publicables()->with('entidad')->where('producto', 'libre')->get(), 20000, 360);
+        $this->assertSame('financiera-confianza', $filas[0]['oferta']->entidad->slug);
+        $this->assertSame('scotiabank', $filas->last()['oferta']->entidad->slug);
+    }
+
+    public function test_desaparecen_a_medianoche_de_lima(): void
+    {
+        Oferta::query()->update(['verificada_en' => '2026-12-31 20:00:00']);
+        Carbon::setTestNow(Carbon::parse('2026-12-31 23:59:59', 'America/Lima'));
+        $this->assertSame(14, Oferta::publicables()->count());
+        Carbon::setTestNow(Carbon::parse('2027-01-01 00:00:00', 'America/Lima'));
+        $this->assertSame(['mibanco-full-ahorro'], Oferta::publicables()->pluck('clave')->all());
+        Carbon::setTestNow(Carbon::parse('2027-01-02 19:00:00', 'America/Lima'));
+        $this->get('/')->assertOk()->assertSee('último día');
+        Carbon::setTestNow(Carbon::parse('2027-01-03 00:00:00', 'America/Lima'));
+        $this->get('/')->assertOk()->assertSee('Estamos verificando las tasas de este mes')->assertDontSee('Mibanco');
+    }
+
+    public function test_no_se_publica_sin_verificar_sin_inicio_programada_o_pendiente(): void
+    {
+        $o = $this->de('bancom-preferencial');
+        $visible = fn () => Oferta::publicables()->where('id', $o->id)->exists();
+        $this->assertTrue($visible());
+        foreach ([
+            ['verificada_en' => now()->subHours(49)], ['apertura_desde' => null], ['apertura_desde' => '2026-12-29'],
+            ['estado' => 'pendiente'], ['duracion_hasta' => '2026-12-28'],
+        ] as $cambio) {
+            $original = $o->fresh()->getRawOriginal();
+            $o->update($cambio);
+            $this->assertFalse($visible(), json_encode($cambio));
+            $this->assertNotSame('vigente', $o->fresh()->situacion()[0]);
+            Oferta::where('id', $o->id)->update(array_intersect_key($original, $cambio));
+            $o->refresh();
+        }
+        $o->entidad->update(['autorizacion_verificada_en' => null]);
+        $this->assertFalse($visible());
+    }
+
+    public function test_la_situacion_del_panel_coincide_con_lo_publicado(): void
+    {
+        foreach (['2026-12-28 15:00', '2026-12-31 23:59', '2027-01-01 00:00', '2027-03-01 00:00'] as $t) {
+            Carbon::setTestNow(Carbon::parse($t, 'America/Lima'));
+            Oferta::query()->update(['verificada_en' => now()]);
+            $panel = Oferta::with('entidad')->get()->filter(fn ($o) => $o->situacion()[0] === 'vigente')->pluck('id')->sort()->values()->all();
+            $this->assertSame(Oferta::publicables()->orderBy('id')->pluck('id')->all(), $panel);
+        }
+    }
+
+    public function test_paginas_publicas_sin_cookies_ni_datos_pendientes(): void
+    {
+        foreach (['/', '/?monto=abc&meses=99', '/?monto[]=1', '/plazo-fijo', '/plazo-fijo?monto=20000&plazo=180', '/metodologia', '/terminos', '/privacidad', '/contacto', '/robots.txt', '/sitemap.xml'] as $u) {
+            $r = $this->get($u)->assertOk();
+            $this->assertEmpty($r->headers->getCookies(), $u);
+        }
+        $this->get('/')->assertSee('31 may. 2027')->assertSee('154 días')->assertSee('cuentadigital.bancom.pe')->assertDontSee('Santander')->assertDontSee('Pibank');
+        $this->get('/?monto=%3Cscript%3E')->assertDontSee('<script>', false);
+        $this->get('/entidad/no-existe')->assertNotFound();
+        $this->get('/entidad/banbif')->assertOk()->assertSee('no hay ofertas confirmadas')->assertSee('noindex', false);
+    }
+
+    public function test_enlaces_solo_a_dominios_oficiales(): void
+    {
+        $e = Entidad::where('slug', 'bancom')->first();
+        $this->assertTrue($e->esOficial('https://cuentadigital.bancom.pe/x'));
+        foreach (['http://bancom.pe', 'https://bancom.pe.malo.com', 'https://otrobancom.pe', 'https://bancom.pe@malo.com', 'javascript:alert(1)', '', null] as $u) {
+            $this->assertFalse($e->esOficial($u), (string) $u);
+        }
+        foreach (Oferta::with('entidad')->get() as $o) {
+            $this->assertTrue($o->entidad->esOficial($o->fuente_url), $o->clave);
+            $this->assertTrue($o->enlace_apertura === null || $o->entidad->esOficial($o->enlace_apertura), $o->clave);
+        }
+        $this->de('bancom-preferencial')->update(['enlace_ok' => false]);
+        $this->get('/')->assertDontSee('href="https://cuentadigital.bancom.pe', false);
+    }
+
+    public function test_cargar_no_pisa_lo_editado(): void
+    {
+        $this->de('alfin-plazo')->update(['nombre' => 'Editado']);
+        $this->artisan('ahorro:cargar')->assertSuccessful();
+        $this->assertSame('Editado', $this->de('alfin-plazo')->nombre);
+        $this->assertSame(21, Oferta::count());
+    }
+}

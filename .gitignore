@@ -1,0 +1,56 @@
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+.phpactor.json
+.phpunit.result.cache
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+/auth.json
+/node_modules
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+Thumbs.db
+
+# Datos del servidor, copias y respaldos
+servidor*.txt
+/historial
+/respaldos
+*.sql
+*.sql.gz
+*.xlsx
+*.pem
+!/local/cacert.pem
+*.key
+*.tmp
+_to_delete
+*.tar.gz
+
+# Notas internas del proyecto: contienen un correo personal.
+PLAN.md
+PROMPT.md
+
+# Base de datos de la PC
+/database/*.sqlite*
+
+# Archivos generados durante la ejecución local
+/bootstrap/cache/*.php
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+/storage/framework/testing/*
+/storage/framework/views/*
+/storage/logs/*

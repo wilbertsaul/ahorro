@@ -1,0 +1,27 @@
+.panel header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem 1rem;padding:1rem 0;border-bottom:2px solid var(--fucsia)}
+.panel header nav{display:flex;flex-wrap:wrap;gap:.4rem 1.3rem}
+.panel main{padding:1.5rem 0 4rem}
+.panel h1{font-size:2rem;margin-bottom:.8rem}
+.panel h2{font-size:1.3rem;margin:2rem 0 .5rem}
+.panel button{padding:.5rem .8rem;font-size:.95rem}
+.panel .llano{background:none;border:1px solid var(--linea);color:var(--vino)}
+.panel td{white-space:normal;vertical-align:top;font-weight:400}
+.panel small{display:block;color:var(--suave)}
+.hecho{background:var(--rosa);padding:.7rem 1rem;margin-bottom:1rem}
+.error{color:var(--alerta);border:1px solid;padding:.7rem 1rem .7rem 2rem;margin-bottom:1rem}
+.avisos{list-style:none}
+.avisos li{display:flex;justify-content:space-between;align-items:start;gap:1rem;padding:.7rem 0;border-bottom:1px solid var(--linea)}
+.avisos button{white-space:nowrap}
+.ofertas{width:100%}
+.ofertas td:first-child{min-width:15rem;max-width:22rem}
+.sit.vigente{color:#1f6b3a;font-weight:700}
+.sit.sin-confirmar,.sit.revision{color:var(--alerta);font-weight:700}
+.acciones form{display:flex;gap:.4rem;margin-bottom:.4rem}
+.entrar{display:flex;gap:1rem;align-items:end;flex-wrap:wrap}
+.panel input,.panel select,.panel textarea{display:block;width:100%;font:inherit;padding:.5rem .6rem;border:1px solid #a894b5;border-radius:10px;background:#fff;color:inherit;margin-top:.2rem}
+.editar{max-width:52rem}
+.editar fieldset{border:0;border-top:1px solid var(--linea);padding:1rem 0 1.4rem;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.editar legend{font-weight:700;padding-right:.8rem}
+.todo{grid-column:1/-1}
+.enviar{display:flex;flex-wrap:wrap;gap:.8rem}
+@media(max-width:600px){.editar fieldset{grid-template-columns:1fr}.avisos li{flex-direction:column}}

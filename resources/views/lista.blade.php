@@ -1,11 +1,15 @@
 @php
 use App\Ahorro\Formato as F;
 $libre = $producto === 'libre';
-$titulo = $libre ? 'Cuentas de ahorro que puedes abrir hoy en el Perú' : 'Depósitos a plazo fijo que puedes abrir hoy en el Perú';
+$titulo = $libre ? 'Mejores cuentas de ahorro en el Perú hoy: tasas vigentes' : 'Mejores tasas de plazo fijo en el Perú hoy';
 $descripcion = $libre
-    ? 'Compara cuánto ganas, hasta cuándo puedes abrir cada cuenta y hasta cuándo te pagan la tasa.'
-    : 'Compara cuánto ganas a plazo fijo y hasta cuándo puedes abrir cada depósito.';
+    ? 'Compara cuentas de ahorro de bancos, cajas y financieras: cuántos soles ganas, hasta cuándo puedes abrirlas y cuánto dura la tasa. Solo ofertas vigentes.'
+    : 'Compara depósitos a plazo fijo en soles de bancos y cajas según tu monto y plazo. Solo campañas vigentes, con su fecha de cierre y cómo abrirlas.';
 $canonica = url($libre ? '/' : '/plazo-fijo');
+$datos = [
+    ['@type' => 'WebSite', '@id' => url('/').'#sitio', 'name' => config('ahorro.sitio'), 'url' => url('/'), 'inLanguage' => 'es-PE'],
+    ['@type' => 'ItemList', 'name' => $titulo, 'itemListElement' => $filas->map(fn ($f, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $f['oferta']->entidad->nombre, 'url' => url('/entidad/'.$f['oferta']->entidad->slug)])->all()],
+];
 $tiempo = $libre ? $meses.' meses' : $dias.' días';
 @endphp
 @extends('plantilla')
@@ -15,7 +19,7 @@ $tiempo = $libre ? $meses.' meses' : $dias.' días';
 <div>
 <h1>{{ $libre ? '¿Dónde crece más mi plata?' : '¿Y si la dejo a plazo fijo?' }}</h1>
 <p>{{ $libre
-    ? 'Cuentas de ahorro para retirar cuando quieras. La primera es la que más soles te deja.'
+    ? 'Las mejores cuentas de ahorro del Perú para retirar cuando quieras. La primera es la que más soles te deja.'
     : 'Aseguras la tasa, pero no tocas tu plata hasta que termine el plazo. La primera es la que más soles te deja.' }}</p>
 <form class="frase" action="{{ $libre ? '/' : '/plazo-fijo' }}" method="get" data-auto>
 <label><span>Tengo</span> <span class="monto">S/ <input name="monto" type="text" inputmode="decimal" autocomplete="off" value="{{ number_format($monto, floor($monto) == $monto ? 0 : 2) }}" aria-label="Monto en soles"></span></label>

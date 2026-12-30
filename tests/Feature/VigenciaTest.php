@@ -116,7 +116,7 @@ class VigenciaTest extends TestCase
 
     public function test_paginas_publicas_sin_cookies_ni_datos_pendientes(): void
     {
-        foreach (['/', '/?monto=abc&meses=99', '/?monto[]=1', '/plazo-fijo', '/plazo-fijo?monto=20000&plazo=180', '/metodologia', '/terminos', '/privacidad', '/contacto', '/robots.txt', '/sitemap.xml'] as $u) {
+        foreach (['/', '/?monto=abc&meses=99', '/?monto[]=1', '/plazo-fijo', '/plazo-fijo?monto=20000&plazo=180', '/metodologia', '/terminos', '/privacidad', '/contacto', '/robots.txt', '/sitemap.xml', '/guias/que-es-la-trea', '/guias/ahorro-o-plazo-fijo', '/guias/seguro-de-depositos'] as $u) {
             $r = $this->get($u)->assertOk();
             $this->assertEmpty($r->headers->getCookies(), $u);
         }
@@ -192,6 +192,30 @@ class VigenciaTest extends TestCase
         $this->get('/?meses=12')->assertOk()->assertSee('Tarifa regular')->assertSee('28 dic. 2027');
         $this->get('/entidad/efectiva')->assertOk()->assertDontSee('Si abres hoy, la tasa');
         $this->get('/panel/oferta/'.$this->de('efectiva-ahorro')->id)->assertOk();
+    }
+
+    public function test_google_solo_si_esta_configurado(): void
+    {
+        $r = $this->get('/')->assertDontSee('data-ga', false)->assertDontSee('id="cookies"', false);
+        $this->assertStringNotContainsString('google', $r->headers->get('Content-Security-Policy'));
+        $this->get('/privacidad')->assertSee('no usan cookies');
+        config(['ahorro.google.analytics' => 'G-ABC1234567', 'ahorro.google.verificacion' => 'abc']);
+        $r = $this->get('/')->assertSee('data-ga="G-ABC1234567"', false)->assertSee('No, gracias')->assertSee('google-site-verification', false)->assertDontSee('googletagmanager.com', false);
+        $this->assertStringContainsString('googletagmanager', $r->headers->get('Content-Security-Policy'));
+        $this->assertEmpty($r->headers->getCookies());
+        $this->get('/privacidad')->assertSee('_ga')->assertDontSee('no usan cookies');
+        $this->assertStringNotContainsString('google', $this->get('/panel/entrar')->headers->get('Content-Security-Policy'));
+    }
+
+    public function test_buscadores(): void
+    {
+        preg_match('#ld\+json">(.*?)</script>#s', $this->get('/')->getContent(), $m);
+        $this->assertSame('ItemList', json_decode($m[1], true)['@graph'][1]['@type']);
+        $this->get('/sitemap.xml')->assertSee('/guias/que-es-la-trea')->assertSee('/entidad/bancom')->assertSee('lastmod')->assertDontSee('/entidad/prymera');
+        // La ficha sigue en el buscador cuando su campaña termina, para no perder lo ganado cada mes.
+        Carbon::setTestNow(Carbon::parse('2027-02-01', 'America/Lima'));
+        $this->get('/entidad/bancom')->assertSee('index,follow', false)->assertSee('31 de diciembre de 2026');
+        $this->get('/entidad/prymera')->assertSee('noindex', false);
     }
 
     public function test_cargar_no_pisa_lo_editado(): void

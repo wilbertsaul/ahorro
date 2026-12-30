@@ -30,7 +30,9 @@ class OfertasController
         $entidad = Entidad::where('slug', $slug)->firstOrFail();
         $ofertas = Oferta::publicables()->where('entidad_id', $entidad->id)->orderBy('producto')->get()->each->setRelation('entidad', $entidad);
 
-        return view('entidad', compact('entidad', 'ofertas'));
+        $ultima = Oferta::where('entidad_id', $entidad->id)->where('estado', 'aprobada')->orderByDesc('apertura_hasta')->first();
+
+        return view('entidad', compact('entidad', 'ofertas', 'ultima'));
     }
 
     private function monto(Request $request): float

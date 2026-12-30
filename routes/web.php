@@ -11,6 +11,9 @@ Route::get('/entidad/{slug}', [OfertasController::class, 'entidad'])->where('slu
 Route::get('/estado', [InformacionController::class, 'estado'])->middleware('throttle:60,1');
 Route::get('/robots.txt', [InformacionController::class, 'robots']);
 Route::get('/sitemap.xml', [InformacionController::class, 'mapa']);
+foreach (array_keys(InformacionController::GUIAS) as $guia) {
+    Route::get('/guias/'.$guia, [InformacionController::class, 'guia'])->defaults('guia', $guia);
+}
 foreach (array_keys(InformacionController::PAGINAS) as $pagina) {
     Route::get('/'.$pagina, [InformacionController::class, 'ver'])->defaults('pagina', $pagina);
 }

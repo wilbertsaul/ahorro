@@ -14,6 +14,17 @@ class InformacionController
         'contacto' => 'Contacto',
     ];
 
+    public const GUIAS = [
+        'que-es-la-trea' => 'Qué es la TREA',
+        'ahorro-o-plazo-fijo' => 'Ahorro o plazo fijo',
+        'seguro-de-depositos' => 'Seguro de depósitos',
+    ];
+
+    public function guia(string $guia)
+    {
+        return view('guias.'.$guia, ['canonica' => url('/guias/'.$guia)]);
+    }
+
     public function ver(string $pagina)
     {
         return view('informacion.'.$pagina, ['titulo' => self::PAGINAS[$pagina]]);
@@ -36,16 +47,21 @@ class InformacionController
 
     public function mapa()
     {
-        $rutas = ['/', '/plazo-fijo'];
-        foreach (Oferta::publicables()->with('entidad')->get()->pluck('entidad.slug')->unique()->sort() as $slug) {
-            $rutas[] = '/entidad/'.$slug;
+        $ofertas = Oferta::with('entidad')->where('estado', 'aprobada')->get();
+        $hoy = $ofertas->max('updated_at');
+        $rutas = ['/' => $hoy, '/plazo-fijo' => $hoy];
+        foreach ($ofertas->groupBy('entidad.slug')->sortKeys() as $slug => $grupo) {
+            $rutas['/entidad/'.$slug] = $grupo->max('updated_at');
+        }
+        foreach (array_keys(self::GUIAS) as $g) {
+            $rutas['/guias/'.$g] = null;
         }
         foreach (array_keys(self::PAGINAS) as $p) {
-            $rutas[] = '/'.$p;
+            $rutas['/'.$p] = null;
         }
         $xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-        foreach ($rutas as $r) {
-            $xml .= '<url><loc>'.e(url($r)).'</loc></url>';
+        foreach ($rutas as $r => $fecha) {
+            $xml .= '<url><loc>'.e(url($r)).'</loc>'.($fecha ? '<lastmod>'.$fecha->toAtomString().'</lastmod>' : '').'</url>';
         }
 
         return response($xml.'</urlset>', 200, ['Content-Type' => 'application/xml; charset=utf-8']);

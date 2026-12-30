@@ -154,3 +154,16 @@ td{font-weight:700}
 @keyframes saltar{40%{transform:scale(1.05,.94)}}}
 @media(max-width:350px){.barra{gap:.4rem}.barra nav{gap:0}.marca{font-size:1rem}.barra nav a{padding:.4rem .6rem;font-size:.95rem}.portada h1{font-size:2.1rem}}
 .moneda{transform:translateY(75px)}
+.pie nav+nav{margin-top:.6rem}
+.enlace{font:inherit;color:var(--fucsia);background:none;padding:0;border-radius:4px;text-decoration:underline;text-underline-offset:.18em}
+.enlace:hover{background:none;color:var(--vino)}
+.cookies{position:fixed;z-index:3;left:1rem;right:1rem;bottom:1rem;max-width:44rem;margin-inline:auto;background:#fff;border:2px solid var(--tinta);border-radius:22px;padding:1.1rem 1.3rem;display:grid;gap:.9rem}
+.cookies[hidden]{display:none}
+.cookies div{display:flex;flex-wrap:wrap;gap:.6rem}
+.cookies button{flex:1 1 9rem;padding:.7rem 1rem;background:var(--tinta);color:#fff}
+.cookies button:hover{background:#692f4d}
+.guia table{margin:1rem 0}
+.guia td,.guia thead th{white-space:normal}
+.guia ul+p{margin-top:1rem}
+.guia .boton{margin:.3rem .4rem .3rem 0}
+.guia .cifras td{white-space:nowrap}

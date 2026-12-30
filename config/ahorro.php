@@ -35,6 +35,13 @@ return [
         'cobertura_minima' => 0.8,
     ],
 
+    'google' => [
+        // Identificador de medición de Google Analytics 4: G-XXXXXXXXXX. Vacío: no se mide nada ni se muestra el aviso.
+        'analytics' => preg_match('/^G-[A-Z0-9]{6,14}$/', (string) env('GOOGLE_ANALYTICS')) ? env('GOOGLE_ANALYTICS') : null,
+        // Contenido de la etiqueta de verificación de Search Console, si no se verifica por DNS.
+        'verificacion' => env('GOOGLE_VERIFICACION'),
+    ],
+
     'alerta' => env('ALERTA_CORREO'),
     // Hash de la clave del panel, en base64. Se genera con: php artisan panel:clave
     'panel' => env('PANEL_CLAVE'),

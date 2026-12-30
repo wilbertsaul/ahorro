@@ -1,8 +1,12 @@
 @php
 use App\Ahorro\Formato as F;
-$titulo = 'Cuentas de '.$entidad->nombre.' que puedes abrir hoy';
-$descripcion = 'Tasas vigentes, fechas y pasos para abrir una cuenta en '.$entidad->nombre.'.';
-if ($ofertas->isNotEmpty()) $canonica = url('/entidad/'.$entidad->slug);
+$titulo = $entidad->nombre.': tasas de ahorro y plazo fijo vigentes';
+$descripcion = 'Cuánto paga '.$entidad->nombre.' por tus ahorros hoy, hasta cuándo puedes abrir la cuenta, cuánto dura la tasa y los pasos para abrirla.';
+if ($ofertas->isNotEmpty() || $ultima) $canonica = url('/entidad/'.$entidad->slug);
+$datos = [['@type' => 'BreadcrumbList', 'itemListElement' => [
+    ['@type' => 'ListItem', 'position' => 1, 'name' => 'Cuentas de ahorro', 'item' => url('/')],
+    ['@type' => 'ListItem', 'position' => 2, 'name' => $entidad->nombre],
+]]];
 @endphp
 @extends('plantilla')
 
@@ -15,7 +19,7 @@ if ($ofertas->isNotEmpty()) $canonica = url('/entidad/'.$entidad->slug);
 
 @section('cuerpo')
 @forelse ($ofertas as $o)
-<section class="ficha">
+<section class="ficha" data-entidad="{{ $entidad->slug }}" data-producto="{{ $o->producto }}">
 <h2>{{ $o->nombre }}</h2>
 <p>{{ $o->producto === 'plazo' ? 'Plazo fijo en soles' : 'Cuenta de ahorro en soles, retiras cuando quieras' }}{{ $o->canal ? '. '.$o->canal : '' }}.</p>
 @php $plazos = collect($o->tramos)->pluck('plazo')->filter()->unique()->sort()->values(); $montos = collect($o->tramos)->unique(fn ($t) => $t['desde'].'-'.$t['hasta'])->sortBy('desde'); @endphp
@@ -41,7 +45,7 @@ if ($ofertas->isNotEmpty()) $canonica = url('/entidad/'.$entidad->slug);
 @empty
 <section class="vacio">
 <h2>Ahora no hay ofertas confirmadas de {{ $entidad->nombre }}</h2>
-<p>Su campaña terminó o estamos verificando la siguiente. <a href="/">Mira las cuentas que sí puedes abrir hoy</a>.</p>
+<p>@if ($ultima)Su última oferta que registramos fue {{ $ultima->nombre }}{{ $ultima->apertura_hasta ? ', que se podía abrir hasta el '.F::fecha($ultima->apertura_hasta) : '' }}. @endif{{ 'Estamos verificando si tiene una nueva.' }} <a href="/">Mira las cuentas que sí puedes abrir hoy</a>.</p>
 </section>
 @endforelse
 @endsection

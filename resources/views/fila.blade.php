@@ -4,7 +4,7 @@ $o = $oferta; $e = $o->entidad;
 $pct = fn ($d) => round(min(100, max(0.8, $d / $escala * 100)), 2);
 $diasAbierta = $o->apertura_hasta ? (int) $hoy->diffInDays($o->apertura_hasta) + 1 : $escala;
 @endphp
-<li @class(['fila', 'primera' => $primera])>
+<li @class(['fila', 'primera' => $primera]) data-entidad="{{ $e->slug }}" data-producto="{{ $o->producto }}">
 <div class="quien">
 @if ($primera)<p class="puesto">La que más te deja</p>@endif
 <h2><a href="/entidad/{{ $e->slug }}">{{ $e->nombre }}</a></h2>

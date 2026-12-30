@@ -73,7 +73,7 @@ class PanelController
             'apertura_desde' => 'nullable|date_format:Y-m-d',
             'apertura_hasta' => 'nullable|date_format:Y-m-d'.($request->filled('apertura_desde') ? '|after_or_equal:apertura_desde' : ''),
             'cupo' => 'nullable|string|max:200',
-            'duracion_tipo' => 'required|in:fecha,dias,plazo,no_informada',
+            'duracion_tipo' => 'required|in:fecha,dias,plazo,regular,no_informada',
             'duracion_hasta' => 'nullable|required_if:duracion_tipo,fecha|date_format:Y-m-d',
             'duracion_dias' => 'nullable|required_if:duracion_tipo,dias|integer|min:1|max:3650',
             'tasa_posterior' => 'nullable|numeric|min:0|max:15',

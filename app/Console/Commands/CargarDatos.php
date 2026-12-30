@@ -18,7 +18,10 @@ class CargarDatos extends Command
         $datos = require database_path('datos/iniciales.php');
         $nuevas = $completadas = 0;
         foreach ($datos['entidades'] as $slug => $e) {
-            Entidad::firstOrCreate(['slug' => $slug], $e);
+            $actual = Entidad::firstOrCreate(['slug' => $slug], $e);
+            if ($faltan = array_diff($e['dominios'], $actual->dominios)) {
+                $actual->update(['dominios' => array_values(array_merge($actual->dominios, $faltan))]);
+            }
         }
         $ids = Entidad::pluck('id', 'slug');
         foreach ($datos['ofertas'] as $clave => $o) {

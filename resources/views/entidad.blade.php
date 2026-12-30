@@ -33,7 +33,7 @@ if ($ofertas->isNotEmpty()) $canonica = url('/entidad/'.$entidad->slug);
 </tbody>
 </table>
 </div>
-@if ($o->producto === 'libre')
+@if ($o->producto === 'libre' && $o->duracion_tipo !== 'regular')
 <p>Si abres hoy, la tasa dura hasta el <b>{{ F::fecha(now()->startOfDay()->addDays($o->diasDeTasa(now()))) }}</b>.</p>
 @endif
 @include('apertura')

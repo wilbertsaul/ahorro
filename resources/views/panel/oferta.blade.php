@@ -24,7 +24,7 @@ $tramos = old('tramos', implode("\n", array_map(fn ($t) => implode('; ', array_f
 <label>Hasta <input type="date" name="apertura_hasta" value="{{ $val('apertura_hasta') }}"></label>
 <label class="todo">Cupo o meta <input name="cupo" value="{{ $val('cupo') }}" placeholder="O antes, si se agota el cupo"></label></fieldset>
 <fieldset><legend>¿Hasta cuándo se paga la tasa?</legend>
-<label>Forma <select name="duracion_tipo">@foreach (['fecha' => 'Hasta una fecha fija', 'dias' => 'Unos días desde que se abre', 'plazo' => 'Todo el plazo contratado', 'no_informada' => 'No informada'] as $k => $t)<option value="{{ $k }}" @selected($val('duracion_tipo') === $k)>{{ $t }}</option>@endforeach</select></label>
+<label>Forma <select name="duracion_tipo">@foreach (['fecha' => 'Hasta una fecha fija', 'dias' => 'Unos días desde que se abre', 'regular' => 'Tarifa regular, sin fecha de fin', 'plazo' => 'Todo el plazo contratado', 'no_informada' => 'No informada'] as $k => $t)<option value="{{ $k }}" @selected($val('duracion_tipo') === $k)>{{ $t }}</option>@endforeach</select></label>
 <label>Fecha fija <input type="date" name="duracion_hasta" value="{{ $val('duracion_hasta') }}"></label>
 <label>Días desde que se abre <input name="duracion_dias" inputmode="numeric" value="{{ $val('duracion_dias') }}"></label>
 <label>Tasa posterior, si se informa <input name="tasa_posterior" inputmode="decimal" value="{{ $val('tasa_posterior') }}"></label></fieldset>

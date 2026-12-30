@@ -77,7 +77,8 @@ class Oferta extends Model
         return match ($this->duracion_tipo) {
             'fecha' => max(0, (int) $abre->copy()->startOfDay()->diffInDays($this->duracion_hasta)),
             'dias' => $this->duracion_dias,
-            'plazo' => $plazo,
+            // La tarifa regular no tiene fin publicado: se calcula para el tiempo que elige la persona.
+            'plazo', 'regular' => $plazo,
             default => null,
         };
     }

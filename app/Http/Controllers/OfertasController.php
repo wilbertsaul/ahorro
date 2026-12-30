@@ -49,7 +49,7 @@ class OfertasController
         $filas = self::ordenar($todas, $monto, $dias);
 
         // Regla de tiempo común a todas las filas, para comparar los periodos a simple vista.
-        $escala = max($dias, (int) $filas->max(fn ($f) => $producto === 'libre' ? $f['oferta']->diasDeTasa($hoy) : $dias), 30);
+        $escala = max($dias, (int) $filas->max(fn ($f) => $producto === 'libre' ? $f['oferta']->diasDeTasa($hoy, $dias) : $dias), 30);
         $marcas = [];
         for ($d = $hoy->copy()->startOfMonth()->addMonth(); ($n = (int) $hoy->diffInDays($d)) < $escala; $d->addMonth()) {
             $marcas[] = ['pos' => $n / $escala * 100, 'fecha' => $d->copy()];

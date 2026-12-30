@@ -13,7 +13,7 @@
 @if ($o->producto === 'plazo')
 <li>Si retiras antes del plazo, puedes perder la tasa. Al vencer, suele renovarse con la tarifa de ese día.</li>
 @else
-<li>@if ($o->tasa_posterior !== null)Cuando termine la promoción, la tasa baja a {{ F::tasa($o->tasa_posterior) }}.@else{{ 'La entidad no informa qué tasa paga al terminar la promoción.' }}@endif</li>
+<li>@if ($o->duracion_tipo === 'regular')Es su tarifa regular, no una promoción. Puede cambiar con aviso previo.@elseif ($o->tasa_posterior !== null)Cuando termine la promoción, la tasa baja a {{ F::tasa($o->tasa_posterior) }}.@else{{ 'La entidad no informa qué tasa paga al terminar la promoción.' }}@endif</li>
 @endif
 </ul>
 </div>

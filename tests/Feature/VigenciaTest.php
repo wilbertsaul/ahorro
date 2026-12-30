@@ -34,7 +34,7 @@ class VigenciaTest extends TestCase
     public function test_ganancias_verificadas(): void
     {
         $this->assertSame(222.52, $this->gana('confianza-app', 10000, 180));
-        $this->assertSame(210.91, $this->gana('bancom-preferencial', 10000, 180));
+        $this->assertSame(168.1, $this->gana('bancom-preferencial', 10000, 180));
         $this->assertSame(76.09, $this->gana('mibanco-full-ahorro', 10000, 180));
         $this->assertSame(61.92, $this->gana('huancayo-escala-digital', 10000, 180));
         $this->assertSame(72.34, $this->gana('scotiabank-cuenta-digital', 10000, 180));
@@ -120,7 +120,7 @@ class VigenciaTest extends TestCase
             $r = $this->get($u)->assertOk();
             $this->assertEmpty($r->headers->getCookies(), $u);
         }
-        $this->get('/')->assertSee('31 may. 2027')->assertSee('154 días')->assertSee('cuentadigital.bancom.pe')->assertDontSee('Santander')->assertDontSee('Pibank');
+        $this->get('/')->assertSee('30 abr. 2027')->assertSee('123 días')->assertSee('cuentadigital.bancom.pe')->assertDontSee('Santander')->assertDontSee('Pibank');
         $this->get('/?monto=%3Cscript%3E')->assertDontSee('<script>', false);
         $this->get('/entidad/no-existe')->assertNotFound();
         $this->get('/entidad/banbif')->assertOk()->assertSee('no hay ofertas confirmadas')->assertSee('noindex', false);
@@ -179,11 +179,26 @@ class VigenciaTest extends TestCase
         $this->get('/')->assertOk()->assertSee('Santander Consumer');
     }
 
+    public function test_tarifa_regular_y_banbif_a_un_anio(): void
+    {
+        config(['ahorro.panel' => base64_encode(bcrypt('x'))]);
+        $this->withSession(['panel' => \App\Http\Middleware\SoloPanel::marca()]);
+        foreach (['banbif-digital', 'efectiva-ahorro'] as $c) {
+            $this->post('/panel/oferta/'.$this->de($c)->id.'/estado', ['estado' => 'aprobada'])->assertSessionHasNoErrors();
+        }
+        $this->assertSame(400.0, $this->gana('banbif-digital', 10000, 360));
+        $this->assertSame(450.0, $this->gana('efectiva-ahorro', 10000, 360));
+        $this->assertSame(222.52, $this->gana('efectiva-ahorro', 10000, 180));
+        $this->get('/?meses=12')->assertOk()->assertSee('Tarifa regular')->assertSee('28 dic. 2027');
+        $this->get('/entidad/efectiva')->assertOk()->assertDontSee('Si abres hoy, la tasa');
+        $this->get('/panel/oferta/'.$this->de('efectiva-ahorro')->id)->assertOk();
+    }
+
     public function test_cargar_no_pisa_lo_editado(): void
     {
         $this->de('alfin-plazo')->update(['nombre' => 'Editado']);
         $this->artisan('ahorro:cargar')->assertSuccessful();
         $this->assertSame('Editado', $this->de('alfin-plazo')->nombre);
-        $this->assertSame(27, Oferta::count());
+        $this->assertSame(28, Oferta::count());
     }
 }

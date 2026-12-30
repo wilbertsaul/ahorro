@@ -19,11 +19,11 @@ $diasAbierta = $o->apertura_hasta ? (int) $hoy->diffInDays($o->apertura_hasta) +
 <div class="barras" aria-hidden="true">
 @if ($dias < $escala)<u style="left:{{ $pct($dias) }}%"></u>@endif
 <i class="abre" style="width:{{ $pct($diasAbierta) }}%"></i>
-<i class="paga" style="width:{{ $pct($dias_promo === $dias && $libre ? $o->diasDeTasa($hoy) : $dias_promo) }}%"></i>
+<i class="paga" style="width:{{ $pct($dias_promo === $dias && $libre ? $o->diasDeTasa($hoy, $dias) : $dias_promo) }}%"></i>
 </div>
 <dl>
 <div class="abre"><dt>Ábrela {{ $o->apertura_hasta ? 'hasta el' : 'desde el' }}</dt><dd>{{ F::corta($o->apertura_hasta ?? $o->apertura_desde) }}@if ($o->apertura_hasta) <em @class(['pronto' => $o->porVencer()])>{{ F::quedan($o->apertura_hasta) }}</em>@else <em>sin fecha de fin publicada</em>@endif</dd></div>
-<div class="paga"><dt>La tasa dura hasta el</dt><dd>{{ F::corta($tasa_hasta) }} <em>{{ F::dias($o->diasDeTasa($hoy, $dias)) }} si abres hoy</em></dd></div>
+<div class="paga">@if ($o->duracion_tipo === 'regular')<dt>Tarifa regular</dt><dd>Sin fecha de fin <em>el banco puede cambiarla con aviso previo</em></dd>@else<dt>La tasa dura hasta el</dt><dd>{{ F::corta($tasa_hasta) }} <em>{{ F::dias($o->diasDeTasa($hoy, $dias)) }} si abres hoy</em></dd>@endif</div>
 </dl>
 </div>
 <details>

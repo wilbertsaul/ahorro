@@ -6,7 +6,7 @@
 <h2>Qué ofertas aparecen</h2>
 <p>Solo las que hoy se pueden abrir. Cada una debe tener una fuente oficial de la entidad, fecha de inicio, monto y tasa concretos, y una verificación reciente: de las últimas {{ config('ahorro.horas_verificacion') }} horas si la hizo nuestro robot, o de los últimos {{ config('ahorro.dias_verificacion_persona') }} días si la hizo una persona. Si falta algo, no aparece. Al terminar su fecha de apertura, la oferta se retira sola.</p>
 <h2>Las dos fechas de cada cuenta</h2>
-<p><b>Hasta cuándo puedes abrirla</b> es el último día de la campaña. <b>Hasta cuándo dura la tasa</b> es el tiempo que te la pagan después de abrir. En un plazo fijo, la tasa se mantiene durante todo el plazo contratado, aunque la campaña termine antes.</p>
+<p><b>Hasta cuándo puedes abrirla</b> es el último día de la campaña. <b>Hasta cuándo dura la tasa</b> es el tiempo que te la pagan después de abrir. En un plazo fijo, la tasa se mantiene durante todo el plazo contratado, aunque la campaña termine antes. Si es una tarifa regular, no tiene fecha de fin y calculamos que se mantiene durante el tiempo que elegiste, aunque la entidad puede cambiarla.</p>
 <h2>Cómo calculamos lo que ganas</h2>
 <p>Usamos la tasa de rendimiento efectivo anual (TREA) con años de 360 días:</p>
 <p class="formula">ganancia = monto × ((1 + tasa)<sup>días ÷ 360</sup> − 1)</p>

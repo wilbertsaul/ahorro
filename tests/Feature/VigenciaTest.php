@@ -155,11 +155,35 @@ class VigenciaTest extends TestCase
         $this->assertFalse(Oferta::publicables()->where('id', $o->id)->exists());
     }
 
+    public function test_cargar_completa_solo_las_que_esperaban_datos(): void
+    {
+        $this->de('santander-imparable')->update(['duracion_tipo' => 'no_informada', 'duracion_hasta' => null]);
+        $retirada = $this->de('bancom-preferencial');
+        $retirada->update(['estado' => 'pendiente', 'nombre' => 'Retirada por mí']);
+        $this->artisan('ahorro:cargar')->assertSuccessful();
+        $this->assertSame('2027-04-30', $this->de('santander-imparable')->duracion_hasta->toDateString());
+        $this->assertSame('pendiente', $this->de('santander-imparable')->estado);
+        $this->assertSame('Retirada por mí', $retirada->fresh()->nombre);
+    }
+
+    public function test_las_nuevas_se_pueden_aprobar_y_siguen_en_enero(): void
+    {
+        config(['ahorro.panel' => base64_encode(bcrypt('x'))]);
+        $this->withSession(['panel' => \App\Http\Middleware\SoloPanel::marca()]);
+        foreach (['santander-imparable', 'arequipa-caja-digital', 'arequipa-plazo-digital'] as $c) {
+            $this->post('/panel/oferta/'.$this->de($c)->id.'/estado', ['estado' => 'aprobada'])->assertSessionHasNoErrors();
+        }
+        $this->assertSame(1000.0, $this->gana('arequipa-plazo-digital', 20000, 360));
+        Carbon::setTestNow(Carbon::parse('2027-01-03 10:00', 'America/Lima'));
+        $this->assertEqualsCanonicalizing(['santander-imparable', 'arequipa-caja-digital', 'arequipa-plazo-digital'], Oferta::publicables()->pluck('clave')->all());
+        $this->get('/')->assertOk()->assertSee('Santander Consumer');
+    }
+
     public function test_cargar_no_pisa_lo_editado(): void
     {
         $this->de('alfin-plazo')->update(['nombre' => 'Editado']);
         $this->artisan('ahorro:cargar')->assertSuccessful();
         $this->assertSame('Editado', $this->de('alfin-plazo')->nombre);
-        $this->assertSame(21, Oferta::count());
+        $this->assertSame(27, Oferta::count());
     }
 }

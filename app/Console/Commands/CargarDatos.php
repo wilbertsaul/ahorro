@@ -11,12 +11,12 @@ class CargarDatos extends Command
 {
     protected $signature = 'ahorro:cargar';
 
-    protected $description = 'Carga las entidades y ofertas iniciales. No modifica las que ya existen.';
+    protected $description = 'Carga las entidades y ofertas iniciales. No modifica las aprobadas ni las que retiraste.';
 
     public function handle(): int
     {
         $datos = require database_path('datos/iniciales.php');
-        $nuevas = 0;
+        $nuevas = $completadas = 0;
         foreach ($datos['entidades'] as $slug => $e) {
             Entidad::firstOrCreate(['slug' => $slug], $e);
         }
@@ -27,9 +27,15 @@ class CargarDatos extends Command
             if (isset($o['verificada_en'])) {
                 $o['verificacion_vence'] = Carbon::parse($o['verificada_en'])->addHours(config('ahorro.horas_verificacion'));
             }
-            $nuevas += (int) Oferta::firstOrCreate(['clave' => $clave], $o)->wasRecentlyCreated;
+            $actual = Oferta::firstOrCreate(['clave' => $clave], $o);
+            $nuevas += (int) $actual->wasRecentlyCreated;
+            // Completa una oferta que esperaba datos. No toca las aprobadas, retiradas ni rechazadas.
+            if ($actual->estado === 'pendiente' && $actual->duracion_tipo === 'no_informada' && $o['duracion_tipo'] !== 'no_informada') {
+                $actual->update($o);
+                $completadas++;
+            }
         }
-        $this->info("$nuevas ofertas nuevas.");
+        $this->info("$nuevas ofertas nuevas y $completadas completadas.");
 
         return self::SUCCESS;
     }

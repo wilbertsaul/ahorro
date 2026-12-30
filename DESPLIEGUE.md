@@ -2,16 +2,10 @@
 
 El portal queda en `/var/www/ahorro/portal`, con tres contenedores propios: `ahorro_app`, `ahorro_tareas` y `ahorro_db`. No abre puertos. Hasta el paso 4 no se toca nada compartido.
 
-## 1. Copiar el paquete
+## 1. Descargar el código
 
-En PowerShell, desde la carpeta "Cuentas de Ahorro". Cambia `TU_SERVIDOR` por la IP y `root` por tu usuario:
-
-    scp ahorro-contabo.tar.gz root@TU_SERVIDOR:/tmp/
-
-En el servidor:
-
-    mkdir -p /var/www/ahorro/portal
-    tar xzf /tmp/ahorro-contabo.tar.gz -C /var/www/ahorro/portal
+    mkdir -p /var/www/ahorro
+    git clone https://github.com/wilbertsaul/ahorro.git /var/www/ahorro/portal
     cd /var/www/ahorro/portal
 
 ## 2. Revisar el servidor
@@ -57,6 +51,11 @@ En `.env` completa `ALERTA_CORREO` y los datos `MAIL_`, con `MAIL_MAILER=smtp`. 
 
 ## Actualizar a una versión nueva
 
-Repite los pasos 1 y 3. Conserva `.env`, la base de datos y la clave del panel.
+Sube los cambios desde tu PC con `git push`. En el servidor:
+
+    cd /var/www/ahorro/portal
+    git pull --ff-only && bash docker/instalar.sh
+
+Conserva `.env`, la base de datos y la clave del panel. No edites archivos del código en el servidor: el siguiente `git pull` fallaría.
 
 No uses `docker compose down -v` ni `docker system prune --volumes`: borran la base de datos.

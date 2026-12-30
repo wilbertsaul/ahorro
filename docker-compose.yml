@@ -1,0 +1,74 @@
+name: ahorro
+
+x-portal: &portal
+    build: .
+    image: ahorro-portal
+    env_file: .env
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging: &registro
+        driver: json-file
+        options: { max-size: "10m", max-file: "3" }
+    depends_on:
+        db: { condition: service_healthy }
+
+services:
+    # Sitio web. No abre puertos en el servidor: solo lo alcanza el Nginx de la red "proxy".
+    app:
+        <<: *portal
+        container_name: ahorro_app
+        mem_limit: 384m
+        environment: { MYSQL_ROOT_PASSWORD: "" }
+        volumes: ["almacen:/var/www/html/storage"]
+        networks: [interna, proxy]
+        healthcheck:
+            test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/robots.txt"]
+            interval: 30s
+            timeout: 5s
+            start_period: 20s
+
+    # Revisa las páginas oficiales, consulta la SBS y envía el resumen.
+    tareas:
+        <<: *portal
+        container_name: ahorro_tareas
+        # Prioridad baja y como máximo medio núcleo: no compite con los otros sitios del servidor.
+        command: ["nice", "-n", "15", "php", "artisan", "schedule:work"]
+        mem_limit: 384m
+        cpus: 0.5
+        environment: { MYSQL_ROOT_PASSWORD: "" }
+        volumes: ["almacen:/var/www/html/storage"]
+        networks: [interna]
+
+    db:
+        image: mysql:8.4
+        container_name: ahorro_db
+        restart: unless-stopped
+        command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--innodb-buffer-pool-size=64M", "--performance-schema=OFF", "--skip-log-bin"]
+        environment:
+            MYSQL_DATABASE: ${DB_DATABASE}
+            MYSQL_USER: ${DB_USERNAME}
+            MYSQL_PASSWORD: ${DB_PASSWORD}
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+            TZ: America/Lima
+        mem_limit: 512m
+        security_opt: ["no-new-privileges:true"]
+        logging: *registro
+        volumes: ["datos:/var/lib/mysql"]
+        networks: [interna]
+        healthcheck:
+            test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" --silent"]
+            interval: 10s
+            timeout: 5s
+            retries: 12
+            start_period: 40s
+
+networks:
+    interna: {}
+    proxy:
+        external: true
+        name: ${RED_PROXY}
+
+volumes:
+    datos: {}
+    almacen: {}

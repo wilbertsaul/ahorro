@@ -27,7 +27,7 @@ class PanelTest extends TestCase
         foreach (['/panel', '/panel/oferta', "/panel/oferta/$id", '/panel/sbs'] as $u) {
             $this->get($u)->assertRedirect('/panel/entrar');
         }
-        foreach (["/panel/oferta/$id/verificar", "/panel/oferta/$id/estado", '/panel/oferta', '/panel/revision/1/atender'] as $u) {
+        foreach (["/panel/oferta/$id/verificar", "/panel/oferta/$id/estado", '/panel/oferta', '/panel/avisos/atender'] as $u) {
             $this->post($u, ['estado' => 'descartada'])->assertRedirect('/panel/entrar');
         }
         $this->assertSame(0, Oferta::where('estado', 'descartada')->count());
@@ -105,6 +105,21 @@ class PanelTest extends TestCase
         $this->post("/panel/oferta/{$o->id}", $datos + ['accion' => 'guardar']);
         $this->get('/plazo-fijo')->assertDontSee('395.00');
         $this->from("/panel/oferta/{$o->id}")->followingRedirects()->post("/panel/oferta/{$o->id}", ['tramos' => [['desde' => '1', 'tasa' => '99', 'plazo' => '360']]] + $datos)->assertOk()->assertSee('fila 1')->assertSee('value="99"', false);
+    }
+
+    public function test_atender_avisos_en_grupo(): void
+    {
+        $this->withSession(['panel' => SoloPanel::marca()]);
+        $r = array_map(fn ($i) => \App\Models\Revision::anotar('sin_acceso', "h$i", "Aviso $i"), range(1, 5));
+        $this->get('/panel')->assertSee('Hay 5 avisos')->assertSeeInOrder(['Plazo fijo', 'Avisos por atender (5)', 'Aviso 5']);
+        $pendientes = fn () => \App\Models\Revision::whereNull('atendida_en')->count();
+        $this->post('/panel/avisos/atender', ['accion' => 'seleccionados', 'hasta' => $r[4]->id])->assertSessionHasErrors('ids');
+        $this->assertSame(5, $pendientes());
+        $this->post('/panel/avisos/atender', ['accion' => 'seleccionados', 'hasta' => $r[4]->id, 'ids' => [$r[0]->id, $r[2]->id]])->assertSessionHas('aviso', '2 avisos atendidos.');
+        $this->assertSame(3, $pendientes());
+        // Un aviso que llegó después de abrir la página no se atiende sin haberlo visto.
+        $this->post('/panel/avisos/atender', ['accion' => 'todos', 'hasta' => $r[3]->id]);
+        $this->assertSame(['Aviso 5'], \App\Models\Revision::whereNull('atendida_en')->pluck('mensaje')->all());
     }
 
     public function test_registrar_una_campana_futura(): void

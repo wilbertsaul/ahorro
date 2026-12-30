@@ -48,7 +48,7 @@ class PanelController
 
         return view('panel.inicio', [
             'ofertas' => $ofertas,
-            'revisiones' => Revision::with('entidad')->whereNull('atendida_en')->latest('id')->limit(100)->get(),
+            'revisiones' => Revision::with('entidad')->whereNull('atendida_en')->latest('id')->limit(300)->get(),
             'ejecuciones' => DB::table('ejecuciones')->whereIn('id', DB::table('ejecuciones')->selectRaw('max(id)')->groupBy('tarea'))->get(),
         ]);
     }
@@ -141,20 +141,38 @@ class PanelController
         return redirect('/panel')->with('aviso', ['aprobada' => 'Oferta aprobada.', 'pendiente' => 'Oferta retirada del sitio.', 'descartada' => 'Oferta rechazada.'][$estado]);
     }
 
-    public function atender(Revision $revision)
+    /** Atiende los avisos marcados o todos los que se estaban viendo. */
+    public function atender(Request $request)
     {
-        // Al atender un cambio de tarifario, el documento nuevo pasa a ser la referencia.
-        if ($revision->tipo === 'cambio' && $revision->entidad) {
-            $docs = $revision->entidad->documentos ?? [];
-            if (isset($docs[$revision->url]['nueva'])) {
-                $docs[$revision->url]['huella'] = $docs[$revision->url]['nueva'];
-                unset($docs[$revision->url]['nueva']);
-                $revision->entidad->update(['documentos' => $docs]);
-            }
+        $d = $request->validate([
+            'accion' => 'required|in:seleccionados,todos',
+            'hasta' => 'required|integer',
+            'ids' => 'array|max:1000',
+            'ids.*' => 'integer',
+        ]);
+        // "Todos" llega hasta el último aviso mostrado: uno que entró después no se da por visto.
+        $avisos = Revision::with('entidad')->whereNull('atendida_en')->where('id', '<=', $d['hasta'])
+            ->when($d['accion'] === 'seleccionados', fn ($q) => $q->whereIn('id', $d['ids'] ?? []))->get();
+        if ($avisos->isEmpty()) {
+            return redirect('/panel#avisos')->withErrors(['ids' => 'Marca al menos un aviso.']);
         }
-        $revision->update(['atendida_en' => now()]);
+        DB::transaction(function () use ($avisos) {
+            foreach ($avisos as $r) {
+                // Al atender un cambio de tarifario, el documento nuevo pasa a ser la referencia.
+                if ($r->tipo === 'cambio' && ($entidad = $r->entidad?->fresh())) {
+                    $docs = $entidad->documentos ?? [];
+                    if (isset($docs[$r->url]['nueva'])) {
+                        $docs[$r->url]['huella'] = $docs[$r->url]['nueva'];
+                        unset($docs[$r->url]['nueva']);
+                        $entidad->update(['documentos' => $docs]);
+                    }
+                }
+                $r->update(['atendida_en' => now()]);
+            }
+        });
+        $n = $avisos->count();
 
-        return redirect('/panel')->with('aviso', 'Aviso atendido.');
+        return redirect('/panel')->with('aviso', $n === 1 ? '1 aviso atendido.' : "$n avisos atendidos.");
     }
 
     public function sbs()

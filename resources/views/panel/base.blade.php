@@ -3,7 +3,7 @@
 <html lang="es-PE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ $titulo }} | Panel</title><meta name="robots" content="noindex">
 <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
-<link rel="stylesheet" href="{{ $v('css/sitio.css') }}"><link rel="stylesheet" href="{{ $v('css/panel.css') }}"></head>
+<link rel="stylesheet" href="{{ $v('css/sitio.css') }}"><link rel="stylesheet" href="{{ $v('css/panel.css') }}"><script src="{{ $v('js/panel.js') }}" defer></script></head>
 <body class="panel">
 @if (session('panel'))
 <header class="ancho"><nav><a href="/panel">Ofertas</a><a href="/panel/oferta">Registrar oferta</a><a href="/panel/sbs">Datos de la SBS</a><a href="/" target="_blank">Ver el sitio</a></nav>

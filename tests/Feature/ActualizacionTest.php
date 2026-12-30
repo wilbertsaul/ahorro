@@ -176,7 +176,7 @@ class ActualizacionTest extends TestCase
             $this->assertSame($confirma, $o->fresh()->verificada_en->eq(now()->startOfSecond()), $version);
         }
         $this->assertSame(2, Revision::where('tipo', 'cambio')->count());
-        $this->conPanel()->post('/panel/revision/'.Revision::where('tipo', 'cambio')->latest('id')->value('id').'/atender')->assertRedirect();
+        $this->conPanel()->post('/panel/avisos/atender', ['accion' => 'todos', 'hasta' => Revision::max('id')])->assertRedirect();
         $this->artisan('ahorro:revisar --entidad=mibanco');
         $this->assertTrue($o->fresh()->verificada_en->eq(now()->startOfSecond()));
     }
